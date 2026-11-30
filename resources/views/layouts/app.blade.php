@@ -95,50 +95,6 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 antialiased">
 
-        <div class="no-print bg-slate-900 text-slate-300 text-xs py-1.5 px-4">
-            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span>Akun Aktif:</span>
-                    @auth
-                        @if(auth()->user()->role === 'admin')
-                            <span class="font-bold text-white px-2 py-0.5 rounded bg-emerald-600">
-                                ADMIN ({{ auth()->user()->name }})
-                            </span>
-                            <span class="text-emerald-300 italic hidden sm:inline">• Kelola Menu, Kasir, Laporan Pelanggan & Kelola Role Pengguna</span>
-                        @elseif(auth()->user()->role === 'kasir')
-                            <span class="font-bold text-white px-2 py-0.5 rounded bg-blue-600">
-                                KASIR ({{ auth()->user()->name }})
-                            </span>
-                            <span class="text-blue-300 italic hidden sm:inline">• Konfirmasi Pesanan & Mode Kasir POS</span>
-                        @else
-                            <span class="font-bold text-white px-2 py-0.5 rounded bg-orange-600">
-                                PELANGGAN ({{ auth()->user()->name }})
-                            </span>
-                            <span class="text-orange-300 italic hidden sm:inline">• Menu Read-Only & Riwayat Transaksi Diri Sendiri</span>
-                        @endif
-                    @else
-                        <span class="font-bold text-amber-300 px-2 py-0.5 rounded bg-slate-800">Tamu / Belum Login</span>
-                    @endauth
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-slate-400">Ganti Akun:</span>
-                    <a href="{{ route('quick.login', 'admin') }}" class="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition">
-                        <i class="fa-solid fa-user-shield mr-1"></i> Admin
-                    </a>
-                    <a href="{{ route('quick.login', 'kasir') }}" class="px-2.5 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium transition">
-                        <i class="fa-solid fa-cash-register mr-1"></i> Kasir
-                    </a>
-                    <a href="{{ route('quick.login', 'pelanggan') }}" class="px-2.5 py-0.5 rounded bg-orange-600 hover:bg-orange-500 text-white font-medium transition">
-                        <i class="fa-solid fa-user-check mr-1"></i> Pelanggan (Budi)
-                    </a>
-                    <a href="{{ route('quick.login', 'siti') }}" class="px-2.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-medium transition">
-                        <i class="fa-solid fa-user mr-1"></i> Pelanggan (Siti)
-                    </a>
-                </div>
-            </div>
-        </div>
-
     <!-- Main Navigation Bar -->
     <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -217,12 +173,8 @@
                     @endif
                 </nav>
 
-                <!-- Right Side Actions: Search, Cart, User -->
+                <!-- Right Side Actions: Cart, User -->
                 <div class="flex items-center gap-4">
-                    <!-- Search Icon Trigger -->
-                    <a href="{{ auth()->check() && auth()->user()->role === 'admin' ? route('admin.menus.index') : route('menu.index') }}" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:text-[#e8503a] hover:bg-orange-50 transition" title="Cari Menu">
-                        <i class="fa-solid fa-magnifying-glass text-lg"></i>
-                    </a>
 
                     <!-- Cart Icon with Live Badge -->
                     @php
@@ -279,7 +231,7 @@
                                     </a>
                                 @elseif(auth()->user()->role === 'admin')
                                     <a href="{{ route('admin.menus.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition">
-                                        <i class="fa-solid fa-utensils text-slate-400"></i> Kelola Menu
+                                        <i class="fa-solid fa-utensils text-slate-400"></i> Kelola Menu & Kategori
                                     </a>
                                     <a href="{{ route('admin.pos.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition">
                                         <i class="fa-solid fa-cash-register text-slate-400"></i> Mode Kasir
@@ -490,11 +442,11 @@
                     <ul class="space-y-2.5 text-xs text-slate-400">
                         <li class="flex items-center gap-2">
                             <i class="fa-solid fa-location-dot text-[#e8503a]"></i>
-                            <span>Jl. Rasa Nusantara No. 88, Jakarta Selatan</span>
+                            <span>Jl. Telang, Bangkalan</span>
                         </li>
                         <li class="flex items-center gap-2">
                             <i class="fa-solid fa-phone text-[#e8503a]"></i>
-                            <span>+62 812-3456-7890</span>
+                            <span>0881-6652-6243</span>
                         </li>
                         <li class="flex items-center gap-2">
                             <i class="fa-solid fa-clock text-[#e8503a]"></i>

@@ -62,7 +62,7 @@
             </div>
             <h2 class="text-2xl font-black text-slate-900 tracking-tight">Rasa<span class="text-[#e8503a]">Kita</span></h2>
             <p class="text-xs text-slate-400 font-medium">Pusat Makanan, Nikmati Rasanya</p>
-            <p class="text-[11px] text-slate-500 mt-1">Jl. Rasa Nusantara No. 88, Jakarta Selatan • Telp: 0812-3456-7890</p>
+            <p class="text-[11px] text-slate-500 mt-1">Jl. Telang, Bangkalan • Telp: 0881-6652-6243</p>
         </div>
 
         <!-- Order Meta Details -->
@@ -128,7 +128,7 @@
                 <span class="font-bold text-slate-800">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-slate-600">
-                <span>Biaya Pengantaran / Layanan</span>
+                <span>Biaya Admin / Layanan</span>
                 <span class="font-bold text-slate-800">Rp {{ number_format($order->delivery_fee, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-base font-black text-slate-900 pt-3 border-t border-slate-100">

@@ -60,13 +60,13 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Pengantaran / Nomor Meja <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Meja <span class="text-rose-500">*</span></label>
                         <textarea 
                             name="customer_address" 
                             rows="2" 
                             required 
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 font-medium"
-                            placeholder="Alamat lengkap tujuan atau Nomor Meja (jika makan di tempat / dine-in)"
+                            placeholder="Nomor Meja"
                         >{{ old('customer_address', $user->address ?? 'Jl. Mawar Indah Blok B3 No. 14, Jakarta') }}</textarea>
                     </div>
 
@@ -163,7 +163,7 @@
                         <span class="font-bold text-slate-800">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span>Biaya Pengantaran</span>
+                        <span>Biaya Admin</span>
                         <span class="font-bold text-slate-800">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-100">

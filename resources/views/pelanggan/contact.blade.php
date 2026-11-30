@@ -28,7 +28,7 @@
                 <div>
                     <h3 class="text-sm font-bold text-slate-800">Alamat Restoran</h3>
                     <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                        Jl. Rasa Nusantara No. 88, Kebayoran Baru, Jakarta Selatan, 12160
+                        Jl. Telang, Bangkalan
                     </p>
                 </div>
             </div>
@@ -40,7 +40,7 @@
                 <div>
                     <h3 class="text-sm font-bold text-slate-800">Customer Support (WhatsApp)</h3>
                     <p class="text-xs text-slate-500 mt-1">
-                        +62 812-3456-7890 (Aktif 24 Jam)
+                        0881-6652-6243
                     </p>
                 </div>
             </div>

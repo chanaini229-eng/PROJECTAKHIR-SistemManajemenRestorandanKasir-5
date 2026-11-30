@@ -50,7 +50,6 @@
                                     <option value="failed" @selected($order->payment_status === 'failed')>Gagal</option>
                                 </select>
                                 <select name="order_status" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold">
-                                    <option value="menunggu" @selected($order->order_status === 'menunggu')>Menunggu</option>
                                     <option value="diproses" @selected($order->order_status === 'diproses')>Diproses</option>
                                     <option value="selesai" @selected($order->order_status === 'selesai')>Selesai</option>
                                     <option value="dibatalkan" @selected($order->order_status === 'dibatalkan')>Dibatalkan</option>

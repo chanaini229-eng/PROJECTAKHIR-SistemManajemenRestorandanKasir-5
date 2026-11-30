@@ -92,6 +92,7 @@
                         src="{{ $menu->image }}" 
                         alt="{{ $menu->name }}" 
                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80';"
                     >
                     <span class="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
                         {{ $menu->category->name }}
@@ -115,14 +116,10 @@
                     </div>
 
                     <div>
-                        <div class="flex items-center justify-between mb-3">
+                        <div class="mb-3">
                             <span class="text-base font-extrabold text-[#e8503a]">
                                 {{ $menu->formatted_price }}
                             </span>
-                            <div class="flex items-center gap-1 text-[11px] text-slate-500">
-                                <i class="fa-solid fa-star text-amber-400 text-xs"></i>
-                                <span class="font-bold text-slate-700">{{ $menu->rating }}</span>
-                            </div>
                         </div>
 
                         <!-- Action Button: Tambah ke Keranjang (Pelanggan only adds to cart, NO edit/delete) -->

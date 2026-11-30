@@ -203,6 +203,20 @@ class DatabaseSeeder extends Seeder
                 'is_popular' => false,
                 'is_available' => true,
             ],
+            [
+                'category_id' => $catModels['minuman']->id,
+                'name' => 'Pisang ijo',
+                'slug' => 'pisang-ijo',
+                'description' => 'Menu segar pisang ijo berbalut adonan pandan lembut disajikan dengan sirup manis segar dan es.',
+                'price' => 12000,
+                'image' => file_exists(storage_path('app/public/menus/jLEvcT0MGb5OoFavlseFPYWL3MLFDfJ6cDp0ghdB.jpg'))
+                    ? 'storage/menus/jLEvcT0MGb5OoFavlseFPYWL3MLFDfJ6cDp0ghdB.jpg'
+                    : 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80',
+                'rating' => 4.8,
+                'reviews_count' => 1,
+                'is_popular' => false,
+                'is_available' => true,
+            ],
         ];
 
         foreach ($menus as $menu) {

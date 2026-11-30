@@ -14,11 +14,7 @@
                 
                 <!-- Left Hero Text & Search Box -->
                 <div class="lg:col-span-7 space-y-6">
-                    <!-- Tagline pill -->
-                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/20 text-orange-300 text-xs font-semibold tracking-wide border border-orange-500/30">
-                        <i class="fa-solid fa-fire-flame-curved text-orange-400"></i>
-                        <span>Makanan Enak, Langsung ke Rumah</span>
-                    </div>
+
 
                     <!-- Main Heading -->
                     <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
@@ -28,7 +24,7 @@
 
                     <!-- Description -->
                     <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
-                        Nikmati berbagai pilihan menu lezat dengan harga terbaik. Kami siap mengantarkan hidangan hangat dan fresh ke lokasi kamu.
+                        Resep terbaik dari hati.
                     </p>
 
                     <!-- Search Input Box (As seen in the screenshot) -->
@@ -64,16 +60,7 @@
                             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                         </div>
 
-                        <!-- Floating Badge "Rasa Lezat Setiap Saat" (As seen in the screenshot) -->
-                        <div class="absolute -top-3 -right-3 sm:-right-4 bg-[#2b1810]/90 backdrop-blur-md border border-orange-500/40 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-xl bg-[#e8503a] text-white flex items-center justify-center text-xs shadow-md">
-                                <i class="fa-solid fa-star"></i>
-                            </div>
-                            <div>
-                                <p class="text-[10px] text-orange-200 uppercase tracking-wider font-semibold">Jaminan Kualitas</p>
-                                <p class="text-xs font-bold text-white">Rasa Lezat Setiap Saat</p>
-                            </div>
-                        </div>
+
 
                     </div>
                 </div>
@@ -98,60 +85,17 @@
                     <span class="text-xs font-bold">Semua</span>
                 </a>
 
-                <!-- Pill: Ayam -->
-                <a 
-                    href="{{ route('home', ['kategori' => 'ayam', 'cari' => request('cari')]) }}" 
-                    class="category-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center {{ $selectedCategory === 'ayam' ? 'active' : 'bg-white border-slate-200 text-slate-700' }}"
-                >
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $selectedCategory === 'ayam' ? 'text-white' : 'text-[#e8503a] bg-orange-50' }}">
-                        <i class="fa-solid fa-drumstick-bite"></i>
-                    </div>
-                    <span class="text-xs font-bold">Ayam</span>
-                </a>
-
-                <!-- Pill: Nasi -->
-                <a 
-                    href="{{ route('home', ['kategori' => 'nasi', 'cari' => request('cari')]) }}" 
-                    class="category-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center {{ $selectedCategory === 'nasi' ? 'active' : 'bg-white border-slate-200 text-slate-700' }}"
-                >
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $selectedCategory === 'nasi' ? 'text-white' : 'text-[#e8503a] bg-orange-50' }}">
-                        <i class="fa-solid fa-bowl-rice"></i>
-                    </div>
-                    <span class="text-xs font-bold">Nasi</span>
-                </a>
-
-                <!-- Pill: Mie -->
-                <a 
-                    href="{{ route('home', ['kategori' => 'mie', 'cari' => request('cari')]) }}" 
-                    class="category-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center {{ $selectedCategory === 'mie' ? 'active' : 'bg-white border-slate-200 text-slate-700' }}"
-                >
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $selectedCategory === 'mie' ? 'text-white' : 'text-[#e8503a] bg-orange-50' }}">
-                        <i class="fa-solid fa-bowl-food"></i>
-                    </div>
-                    <span class="text-xs font-bold">Mie</span>
-                </a>
-
-                <!-- Pill: Minuman -->
-                <a 
-                    href="{{ route('home', ['kategori' => 'minuman', 'cari' => request('cari')]) }}" 
-                    class="category-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center {{ $selectedCategory === 'minuman' ? 'active' : 'bg-white border-slate-200 text-slate-700' }}"
-                >
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $selectedCategory === 'minuman' ? 'text-white' : 'text-[#e8503a] bg-orange-50' }}">
-                        <i class="fa-solid fa-mug-hot"></i>
-                    </div>
-                    <span class="text-xs font-bold">Minuman</span>
-                </a>
-
-                <!-- Pill: Cemilan -->
-                <a 
-                    href="{{ route('home', ['kategori' => 'cemilan', 'cari' => request('cari')]) }}" 
-                    class="category-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center {{ $selectedCategory === 'cemilan' ? 'active' : 'bg-white border-slate-200 text-slate-700' }}"
-                >
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $selectedCategory === 'cemilan' ? 'text-white' : 'text-[#e8503a] bg-orange-50' }}">
-                        <i class="fa-solid fa-cookie-bite"></i>
-                    </div>
-                    <span class="text-xs font-bold">Cemilan</span>
-                </a>
+                @foreach($categories as $cat)
+                    <a 
+                        href="{{ route('home', ['kategori' => $cat->slug, 'cari' => request('cari')]) }}" 
+                        class="category-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center {{ $selectedCategory === $cat->slug ? 'active' : 'bg-white border-slate-200 text-slate-700' }}"
+                    >
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $selectedCategory === $cat->slug ? 'text-white' : 'text-[#e8503a] bg-orange-50' }}">
+                            <i class="fa-solid {{ $cat->icon ?: 'fa-utensils' }}"></i>
+                        </div>
+                        <span class="text-xs font-bold">{{ $cat->name }}</span>
+                    </a>
+                @endforeach
 
             </div>
         </div>
@@ -181,6 +125,7 @@
                             alt="{{ $menu->name }}" 
                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             loading="lazy"
+                            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80';"
                         >
                         <span class="absolute top-2 left-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">
                             {{ $menu->category->name }}
@@ -196,13 +141,6 @@
                             <p class="text-sm font-extrabold text-[#e8503a] mt-1">
                                 {{ $menu->formatted_price }}
                             </p>
-                        </div>
-
-                        <!-- Rating & Reviews -->
-                        <div class="flex items-center gap-1 text-[11px] text-slate-500">
-                            <i class="fa-solid fa-star text-amber-400 text-xs"></i>
-                            <span class="font-bold text-slate-700">{{ $menu->rating }}</span>
-                            <span class="text-slate-400">({{ $menu->reviews_count }})</span>
                         </div>
 
                         <!-- Button: + Tambah (Customer Action - No Edit/Delete) -->
@@ -244,7 +182,7 @@
             @forelse($allMenus as $menu)
                 <div class="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group">
                     <div class="relative h-36 sm:h-40 overflow-hidden bg-slate-100">
-                        <img src="{{ $menu->image }}" alt="{{ $menu->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                        <img src="{{ $menu->image }}" alt="{{ $menu->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80';">
                         <span class="absolute top-2 left-2 bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">
                             {{ $menu->category->name }}
                         </span>
@@ -253,11 +191,6 @@
                         <div>
                             <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-1">{{ $menu->name }}</h3>
                             <p class="text-sm font-extrabold text-[#e8503a] mt-1">{{ $menu->formatted_price }}</p>
-                        </div>
-                        <div class="flex items-center gap-1 text-[11px] text-slate-500">
-                            <i class="fa-solid fa-star text-amber-400 text-xs"></i>
-                            <span class="font-bold text-slate-700">{{ $menu->rating }}</span>
-                            <span class="text-slate-400">({{ $menu->reviews_count }})</span>
                         </div>
                         <button 
                             type="button" 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminCategoryController;
 use App\Http\Controllers\Admin\AdminMenuController;
 use App\Http\Controllers\Admin\AdminPosController;
 use App\Http\Controllers\Admin\AdminReportController;
@@ -19,6 +20,15 @@ use Illuminate\Support\Facades\Route;
 | RasaKita Routes - Khusus Role Pelanggan
 |--------------------------------------------------------------------------
 */
+
+// Akses file storage publik (fallback jika symlink belum aktif)
+Route::get('/storage/{path}', function (string $path) {
+    $filePath = storage_path('app/public/' . $path);
+    if (!file_exists($filePath)) {
+        abort(404);
+    }
+    return response()->file($filePath);
+})->where('path', '.*');
 
 // Beranda / Dashboard Pelanggan
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -108,6 +118,9 @@ Route::middleware(['auth', 'role:kasir,admin'])->prefix('kasir')->name('kasir.')
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     // Kelola Menu (Tambah, Edit, Hapus)
     Route::resource('menus', AdminMenuController::class)->except(['show']);
+
+    // Kelola Kategori (Tambah, Edit, Hapus)
+    Route::resource('categories', AdminCategoryController::class)->except(['show', 'create', 'edit']);
 
     // Mode Kasir Admin
     Route::get('/kasir', [AdminPosController::class, 'index'])->name('pos.index');

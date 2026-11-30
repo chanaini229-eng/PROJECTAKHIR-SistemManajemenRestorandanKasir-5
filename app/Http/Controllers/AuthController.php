@@ -84,15 +84,18 @@ class AuthController extends Controller
     }
 
     /**
-     * Switcher akun untuk memverifikasi isolasi transaksi dan peran antar role
+     * Switcher akun untuk memverifikasi isolasi transaksi sesama pelanggan (Admin & Kasir wajib login manual)
      */
     public function quickLogin($role)
     {
-        if ($role === 'admin') {
-            $user = User::where('role', 'admin')->first();
-        } elseif ($role === 'kasir') {
-            $user = User::where('role', 'kasir')->first();
-        } elseif ($role === 'pelanggan') {
+        // Role Admin dan Kasir wajib memasukkan email dan password secara manual
+        if (in_array($role, ['admin', 'kasir'])) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Role ' . ucfirst($role) . ' tidak dapat masuk otomatis. Silakan masukkan email dan kata sandi Anda.',
+            ]);
+        }
+
+        if ($role === 'pelanggan') {
             $user = User::where('email', 'pelanggan@rasakita.com')->first();
         } elseif ($role === 'siti') {
             $user = User::where('email', 'siti@rasakita.com')->first();
@@ -100,11 +103,6 @@ class AuthController extends Controller
 
         if (isset($user) && $user) {
             Auth::login($user);
-            if ($user->role === 'admin') {
-                return redirect()->route('admin.menus.index')->with('success', 'Berhasil beralih akun: ' . $user->name . ' (Admin)');
-            } elseif ($user->role === 'kasir') {
-                return redirect()->route('kasir.dashboard')->with('success', 'Berhasil beralih akun: ' . $user->name . ' (Kasir)');
-            }
             return redirect()->route('home')->with('success', 'Berhasil beralih akun: ' . $user->name . ' (Pelanggan)');
         }
 
