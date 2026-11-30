@@ -85,13 +85,14 @@
     <!-- Menus Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-5">
         @forelse($menus as $menu)
+            @php $stock = $menu->stock ?? 0; @endphp
             <div class="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group">
                 <!-- Image -->
                 <div class="relative h-44 overflow-hidden bg-slate-100">
                     <img 
                         src="{{ $menu->image }}" 
                         alt="{{ $menu->name }}" 
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 {{ $stock <= 0 ? 'grayscale opacity-70' : '' }}"
                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80';"
                     >
                     <span class="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
@@ -102,6 +103,9 @@
                             Populer
                         </span>
                     @endif
+                    <span class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm {{ $stock <= 0 ? 'bg-rose-600 text-white' : ($stock <= 5 ? 'bg-amber-400 text-slate-900' : 'bg-black/60 text-white') }}">
+                        {{ $stock <= 0 ? 'Stok Habis' : 'Stok: ' . $stock }}
+                    </span>
                 </div>
 
                 <!-- Info -->
@@ -122,15 +126,25 @@
                             </span>
                         </div>
 
-                        <!-- Action Button: Tambah ke Keranjang (Pelanggan only adds to cart, NO edit/delete) -->
-                        <button 
-                            type="button" 
-                            onclick="addToCart({{ $menu->id }}, '{{ addslashes($menu->name) }}')"
-                            class="w-full btn-brand py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
-                        >
-                            <i class="fa-solid fa-cart-plus text-xs"></i>
-                            <span>Tambah Pesanan</span>
-                        </button>
+                        @if($stock > 0)
+                            <button 
+                                type="button" 
+                                onclick="addToCart({{ $menu->id }}, '{{ addslashes($menu->name) }}')"
+                                class="w-full btn-brand py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+                            >
+                                <i class="fa-solid fa-cart-plus text-xs"></i>
+                                <span>Tambah Pesanan</span>
+                            </button>
+                        @else
+                            <button 
+                                type="button" 
+                                disabled
+                                class="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold flex items-center justify-center gap-1.5 cursor-not-allowed"
+                            >
+                                <i class="fa-solid fa-ban text-xs"></i>
+                                <span>Stok Habis</span>
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>

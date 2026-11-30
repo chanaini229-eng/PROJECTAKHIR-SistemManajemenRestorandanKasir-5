@@ -3,15 +3,19 @@
 @section('title', 'Struk Pemesanan - ' . $order->order_number)
 
 @section('content')
+@php
+    $isAdmin = auth()->check() && auth()->user()->role === 'admin';
+    $backUrl = $isAdmin ? route('admin.reports.index') : route('home');
+    $backLabel = $isAdmin ? 'Kembali ke Laporan' : 'Kembali ke Beranda';
+@endphp
+
 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
 
     <!-- Actions Bar (Hidden on print) -->
     <div class="no-print flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
             <nav class="flex items-center gap-2 text-xs text-slate-400 mb-1">
-                <a href="{{ route('home') }}" class="hover:text-[#e8503a]">Beranda</a>
-                <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                <a href="{{ route('order.history') }}" class="hover:text-[#e8503a]">Riwayat</a>
+                <a href="{{ $backUrl }}" class="hover:text-[#e8503a]">{{ $isAdmin ? 'Laporan Pelanggan' : 'Beranda' }}</a>
                 <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 <span class="text-slate-700 font-semibold">Struk {{ $order->order_number }}</span>
             </nav>
@@ -21,31 +25,33 @@
         <div class="flex items-center gap-2">
             <button 
                 onclick="window.print()" 
-                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-2 shadow-sm cursor-pointer"
             >
                 <i class="fa-solid fa-print"></i>
                 <span>Cetak Struk</span>
             </button>
             <a 
-                href="{{ route('order.history') }}" 
+                href="{{ $backUrl }}" 
                 class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5"
             >
-                <i class="fa-solid fa-list-check"></i>
-                <span>Riwayat Saya</span>
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>{{ $backLabel }}</span>
             </a>
         </div>
     </div>
 
-    <!-- Success Banner (Rule 5 requirement: Menampilkan struk setelah melakukan transaksi) -->
-    <div class="no-print mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-3 shadow-sm">
-        <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0 text-sm">
-            <i class="fa-solid fa-check"></i>
+    <!-- Success Banner (Tampil hanya untuk Pelanggan) -->
+    @if(!$isAdmin)
+        <div class="no-print mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-3 shadow-sm">
+            <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0 text-sm">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <div>
+                <p class="font-bold text-sm">Transaksi Anda Telah Berhasil!</p>
+                <p class="text-emerald-700">Terima kasih atas pesanan Anda. Dapur kami sedang memproses hidangan lezat untuk Anda.</p>
+            </div>
         </div>
-        <div>
-            <p class="font-bold text-sm">Transaksi Anda Telah Berhasil!</p>
-            <p class="text-emerald-700">Terima kasih atas pesanan Anda. Dapur kami sedang memproses hidangan lezat untuk Anda.</p>
-        </div>
-    </div>
+    @endif
 
     <!-- Thermal / Modern Printable Receipt Card -->
     <div class="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden p-6 sm:p-10 relative">
@@ -152,17 +158,19 @@
 
     </div>
 
-    <!-- Back to Home / Order More -->
-    <div class="no-print mt-8 text-center space-x-4">
-        <a href="{{ route('home') }}" class="btn-brand px-6 py-2.5 rounded-full text-xs font-bold tracking-wide inline-flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-house text-xs"></i>
-            <span>Kembali ke Beranda</span>
-        </a>
-        <a href="{{ route('menu.index') }}" class="px-6 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-plus text-xs"></i>
-            <span>Pesan Menu Lain</span>
-        </a>
-    </div>
+    <!-- Bottom Action Buttons (Hanya tampil untuk Pelanggan) -->
+    @if(!$isAdmin)
+        <div class="no-print mt-8 text-center space-x-4">
+            <a href="{{ route('home') }}" class="btn-brand px-6 py-2.5 rounded-full text-xs font-bold tracking-wide inline-flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-house text-xs"></i>
+                <span>Kembali ke Beranda</span>
+            </a>
+            <a href="{{ route('menu.index') }}" class="px-6 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span>Pesan Menu Lain</span>
+            </a>
+        </div>
+    @endif
 
 </div>
 @endsection

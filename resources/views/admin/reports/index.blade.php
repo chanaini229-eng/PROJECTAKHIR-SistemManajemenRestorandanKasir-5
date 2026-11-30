@@ -3,29 +3,49 @@
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+
+    <!-- Kop Khusus Saat Dicetak -->
+    <div class="hidden print:block border-b-2 border-slate-800 pb-4 mb-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900">RasaKita — Laporan Transaksi Pelanggan</h1>
+                <p class="text-xs text-slate-600 mt-0.5">Jl. Telang, Bangkalan • Telp: 0881-6652-6243</p>
+            </div>
+            <div class="text-right text-xs text-slate-600">
+                <p>Tanggal Cetak: {{ now()->format('d M Y, H:i') }} WIB</p>
+                <p>Dicetak oleh: {{ auth()->user()->name }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Section + Filter Status Bayar + Tombol Cetak -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Laporan Transaksi Pelanggan</h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Pantau riwayat pesanan dan pembayaran tiap pelanggan secara real-time.</p>
         </div>
 
-        <form action="{{ route('admin.reports.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-            <select name="user_id" onchange="this.form.submit()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800">
-                <option value="semua">Semua Pelanggan</option>
-                @foreach($customers as $cust)
-                    <option value="{{ $cust->id }}" {{ request('user_id') == $cust->id ? 'selected' : '' }}>
-                        {{ $cust->name }} ({{ $cust->email }})
-                    </option>
-                @endforeach
-            </select>
-            <select name="payment_status" onchange="this.form.submit()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800">
-                <option value="semua">Semua Status Bayar</option>
-                <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
-                <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>Menunggu (Pending)</option>
-            </select>
-        </form>
+        <div class="no-print flex flex-wrap items-center gap-2.5">
+            <form action="{{ route('admin.reports.index') }}" method="GET" class="flex flex-wrap items-center gap-2.5">
+                <select name="payment_status" onchange="this.form.submit()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#e8503a] shadow-2xs">
+                    <option value="semua">Semua Status Bayar</option>
+                    <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
+                    <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>Menunggu (Pending)</option>
+                </select>
+            </form>
+
+            <button 
+                type="button" 
+                onclick="window.print()" 
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition cursor-pointer"
+            >
+                <i class="fa-solid fa-print"></i>
+                <span>Cetak Laporan</span>
+            </button>
+        </div>
     </div>
 
+    <!-- Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
             <p class="text-xs text-slate-400 font-semibold">Total Pendapatan (Lunas)</p>
@@ -41,6 +61,7 @@
         </div>
     </div>
 
+    <!-- Orders Table -->
     <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-x-auto">
         <table class="w-full text-left border-collapse">
             <thead>
@@ -50,7 +71,7 @@
                     <th class="py-3.5 px-5">Menu Dipesan</th>
                     <th class="py-3.5 px-5">Total</th>
                     <th class="py-3.5 px-5">Status</th>
-                    <th class="py-3.5 px-5 text-right">Struk</th>
+                    <th class="no-print py-3.5 px-5 text-right">Struk</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 text-xs">
@@ -75,8 +96,8 @@
                                 {{ strtoupper($order->payment_status) }}
                             </span>
                         </td>
-                        <td class="py-4 px-5 text-right">
-                            <a href="{{ route('order.receipt', $order->id) }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-[#e8503a] font-bold">
+                        <td class="no-print py-4 px-5 text-right">
+                            <a href="{{ route('order.receipt', $order->id) }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-[#e8503a] font-bold transition">
                                 Lihat Struk
                             </a>
                         </td>
@@ -90,6 +111,6 @@
         </table>
     </div>
 
-    <div class="mt-6">{{ $orders->links() }}</div>
+    <div class="no-print mt-6">{{ $orders->links() }}</div>
 </div>
 @endsection

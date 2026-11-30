@@ -4,14 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Models\Menu;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class CartController extends Controller
 {
-    /**
-     * Display Shopping Cart
-     */
+    private function syncGlobalCartTracker(array $cart)
+    {
+        $sessionKey = Auth::check() ? 'user_' . Auth::id() : 'guest_' . session()->getId();
+        $tracker = Cache::store('database')->get('global_active_carts', []);
+
+        if (empty($cart)) {
+            unset($tracker[$sessionKey]);
+        } else {
+            $tracker[$sessionKey] = array_map('intval', array_keys($cart));
+        }
+
+        Cache::store('database')->put('global_active_carts', $tracker, now()->addDays(7));
+    }
+
     public function index()
     {
+        if (Auth::check() && Auth::user()->role === 'admin') {
+            return redirect()->route('admin.menus.index')->with('error', 'Admin tidak diperbolehkan melakukan pemesanan.');
+        }
+
         $cart = session()->get('cart', []);
         $subtotal = 0;
         foreach ($cart as $item) {
@@ -24,11 +41,15 @@ class CartController extends Controller
         return view('pelanggan.cart', compact('cart', 'subtotal', 'deliveryFee', 'total'));
     }
 
-    /**
-     * Add item to cart
-     */
     public function add(Request $request)
     {
+        if (Auth::check() && Auth::user()->role === 'admin') {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['status' => 'error', 'message' => 'Admin tidak dapat memesan makanan.'], 403);
+            }
+            return back()->with('error', 'Admin tidak dapat memesan makanan.');
+        }
+
         $request->validate([
             'menu_id' => 'required|exists:menus,id',
             'quantity' => 'nullable|integer|min:1',
@@ -59,6 +80,7 @@ class CartController extends Controller
         }
 
         session()->put('cart', $cart);
+        $this->syncGlobalCartTracker($cart);
 
         $cartCount = array_sum(array_column($cart, 'quantity'));
 
@@ -74,9 +96,6 @@ class CartController extends Controller
         return back()->with('success', "{$menu->name} berhasil ditambahkan ke keranjang!");
     }
 
-    /**
-     * Update quantity of item in cart
-     */
     public function update(Request $request)
     {
         $request->validate([
@@ -95,6 +114,7 @@ class CartController extends Controller
                 $cart[$menuId]['quantity'] = $quantity;
             }
             session()->put('cart', $cart);
+            $this->syncGlobalCartTracker($cart);
         }
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -119,14 +139,9 @@ class CartController extends Controller
         return back()->with('success', 'Keranjang belanja berhasil diperbarui.');
     }
 
-    /**
-     * Remove item from cart
-     */
     public function remove(Request $request)
     {
-        $request->validate([
-            'menu_id' => 'required',
-        ]);
+        $request->validate(['menu_id' => 'required']);
 
         $cart = session()->get('cart', []);
         $menuId = $request->menu_id;
@@ -134,17 +149,16 @@ class CartController extends Controller
         if (isset($cart[$menuId])) {
             unset($cart[$menuId]);
             session()->put('cart', $cart);
+            $this->syncGlobalCartTracker($cart);
         }
 
         return back()->with('info', 'Item dihapus dari keranjang.');
     }
 
-    /**
-     * Clear all items in cart
-     */
     public function clear()
     {
         session()->forget('cart');
+        $this->syncGlobalCartTracker([]);
         return back()->with('info', 'Keranjang pesanan dikosongkan.');
     }
 }
