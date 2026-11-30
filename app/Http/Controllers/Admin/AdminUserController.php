@@ -82,8 +82,12 @@ class AdminUserController extends Controller
     public function updateRole(Request $request, User $user)
     {
         $validated = $request->validate([
-            'role' => 'required|in:admin,kasir,pelanggan',
+            'role' => 'required|in:kasir,pelanggan',
         ]);
+
+        if ($user->role === 'admin') {
+            return back()->with('error', 'Akun Admin hanya ada 1 dan tidak dapat diubah.');
+        }
 
         if ($user->id === Auth::id() && $validated['role'] !== 'admin') {
             return back()->with('error', 'Anda tidak dapat menurunkan role akun Admin yang sedang Anda gunakan sendiri.');
