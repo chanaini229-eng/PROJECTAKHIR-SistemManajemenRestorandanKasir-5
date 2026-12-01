@@ -30,14 +30,23 @@ class KasirOrderController extends Controller
         $validated = $request->validate([
             'order_status' => 'required|in:menunggu,diproses,selesai,dibatalkan',
             'payment_status' => 'required|in:pending,paid,failed',
+            'uang_bayar' => 'nullable|numeric',
         ]);
+
+        // Poin 17: Validasi pembayaran minus / kurang dari total harga tidak bisa diproses
+        if ($request->filled('uang_bayar')) {
+            $uangBayar = (float) $request->uang_bayar;
+            if ($uangBayar < 0 || $uangBayar < (float) $order->total_price) {
+                return back()->with('error', 'Pembayaran gagal: Uang bayar kurang dari total tagihan (Rp ' . number_format($order->total_price, 0, ',', '.') . ') atau bernilai minus.');
+            }
+        }
 
         $oldStatus = $order->order_status;
         $newStatus = $validated['order_status'];
 
         try {
             DB::transaction(function () use ($order, $validated, $oldStatus, $newStatus) {
-                // Jika pesanan dibatalkan (dan sebelumnya belum berstatus dibatalkan), kembalikan stok
+                // Poin 19: Jika pesanan dibatalkan (sebelumnya belum dibatalkan), kembalikan stok menu yang masih ada
                 if ($newStatus === 'dibatalkan' && $oldStatus !== 'dibatalkan') {
                     $order->load('items');
                     foreach ($order->items as $item) {
@@ -47,13 +56,18 @@ class KasirOrderController extends Controller
                     }
                 }
 
-                // Jika pesanan yang sebelumnya dibatalkan diaktifkan kembali, kurangi stok lagi
+                // Poin 18 & 19: Jika pesanan yang sebelumnya dibatalkan diaktifkan kembali, cek keberadaan menu & kecukupan stok
                 if ($oldStatus === 'dibatalkan' && $newStatus !== 'dibatalkan') {
                     $order->load('items');
                     foreach ($order->items as $item) {
-                        if ($item->menu_id) {
-                            Menu::where('id', $item->menu_id)->decrement('stock', $item->quantity);
+                        $menu = $item->menu_id ? Menu::lockForUpdate()->find($item->menu_id) : null;
+                        if (!$menu) {
+                            throw new \RuntimeException("Menu '{$item->menu_name}' sudah dihapus oleh Admin sehingga pesanan tidak dapat diproses kembali.");
                         }
+                        if ($menu->stock < $item->quantity) {
+                            throw new \RuntimeException("Stok menu '{$menu->name}' tidak mencukupi (tersisa {$menu->stock}).");
+                        }
+                        $menu->decrement('stock', $item->quantity);
                     }
                 }
 

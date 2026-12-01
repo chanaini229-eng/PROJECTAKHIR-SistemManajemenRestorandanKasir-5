@@ -42,7 +42,7 @@
     <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20">
-                <!-- Brand Logo (Admin langsung ke Kelola Menu) -->
+                <!-- Brand Logo (Admin langsung ke Kelola Menu, Kasir langsung ke Dashboard Kasir) -->
                 @php
                     $logoUrl = route('home');
                     if (auth()->check()) {
@@ -63,9 +63,8 @@
                 <!-- Desktop Nav Links -->
                 <nav class="hidden md:flex items-center space-x-5 whitespace-nowrap">
                     @if(auth()->check() && auth()->user()->role === 'kasir')
-                        <a href="{{ route('home') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('home') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Beranda</a>
                         <a href="{{ route('kasir.dashboard') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.dashboard') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Dashboard</a>
-                        <a href="{{ route('kasir.menu.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.menu.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Kelola Menu</a>
+                        <a href="{{ route('kasir.pos.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.pos.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Kasir</a>
                         <a href="{{ route('kasir.pesanan.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.pesanan.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Konfirmasi Pesanan</a>
                         <a href="{{ route('kasir.laporan.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.laporan.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Laporan</a>
                     @elseif(auth()->check() && auth()->user()->role === 'admin')
@@ -82,7 +81,7 @@
 
                 <!-- Right Side Actions -->
                 <div class="flex items-center gap-4">
-                    @if(!auth()->check() || auth()->user()->role !== 'admin')
+                    @if(!auth()->check() || !in_array(auth()->user()->role, ['admin', 'kasir']))
                         @php
                             $cart = session()->get('cart', []);
                             $cartCount = array_sum(array_column($cart, 'quantity'));
@@ -127,6 +126,7 @@
 
                                 @if(auth()->user()->role === 'kasir')
                                     <a href="{{ route('kasir.dashboard') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-gauge-high text-slate-400"></i> Dashboard Kasir</a>
+                                    <a href="{{ route('kasir.pos.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-cash-register text-slate-400"></i> POS Kasir</a>
                                     <a href="{{ route('kasir.pesanan.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-clipboard-check text-slate-400"></i> Konfirmasi Pesanan</a>
                                     <a href="{{ route('kasir.laporan.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-file-invoice-dollar text-slate-400"></i> Laporan</a>
                                 @elseif(auth()->user()->role === 'admin')
@@ -222,7 +222,7 @@
                     <ul class="space-y-2 text-xs text-slate-400">
                         @if(auth()->check() && auth()->user()->role === 'kasir')
                             <li><a href="{{ route('kasir.dashboard') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Dashboard Kasir</span></a></li>
-                            <li><a href="{{ route('kasir.menu.index') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Kelola Daftar Menu</span></a></li>
+                            <li><a href="{{ route('kasir.pos.index') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>POS Kasir</span></a></li>
                             <li><a href="{{ route('kasir.pesanan.index') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Konfirmasi Pesanan</span></a></li>
                             <li><a href="{{ route('kasir.laporan.index') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Laporan & Struk</span></a></li>
                         @elseif(auth()->check() && auth()->user()->role === 'admin')
@@ -315,7 +315,7 @@
         </div>
     </footer>
 
-    @if(!auth()->check() || auth()->user()->role !== 'admin')
+    @if(!auth()->check() || !in_array(auth()->user()->role, ['admin', 'kasir']))
         <div id="cart-toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-white border border-emerald-200 rounded-2xl shadow-2xl p-4 flex items-center gap-3 max-w-sm pointer-events-none">
             <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
                 <i class="fa-solid fa-check text-lg"></i>
@@ -400,7 +400,6 @@
         (function () {
             const prefetched = new Set();
 
-            // Preload halaman internal saat kursor menyentuh link agar klik terasa instan
             document.addEventListener('mouseover', function (e) {
                 const link = e.target.closest('a');
                 if (!link || !link.href || link.target || link.origin !== window.location.origin) return;
@@ -413,7 +412,6 @@
                 document.head.appendChild(hint);
             }, { passive: true });
 
-            // Tampilkan indikator loading tipis di atas layar saat berpindah halaman
             document.addEventListener('click', function (e) {
                 const link = e.target.closest('a');
                 if (link && link.href && !link.target && link.origin === window.location.origin && !link.href.includes('#')) {

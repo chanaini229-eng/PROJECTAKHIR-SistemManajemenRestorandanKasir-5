@@ -24,11 +24,15 @@ Route::get('/storage/{path}', function (string $path) {
     return response()->file($filePath);
 })->where('path', '.*');
 
-// Beranda (Poin 2: Admin langsung diarahkan ke Kelola Menu)
-// Beranda (Poin 2: Admin langsung diarahkan ke Kelola Menu)
+// Beranda (Poin 2: Admin langsung diarahkan ke Kelola Menu, Kasir langsung ke Dashboard Kasir)
 Route::get('/', function (\Illuminate\Http\Request $request) {
-    if (auth()->check() && auth()->user()->role === 'admin') {
-        return redirect()->route('admin.menus.index');
+    if (auth()->check()) {
+        if (auth()->user()->role === 'admin') {
+            return redirect()->route('admin.menus.index');
+        }
+        if (auth()->user()->role === 'kasir') {
+            return redirect()->route('kasir.dashboard');
+        }
     }
     return app(HomeController::class)->index($request);
 })->name('home');
@@ -87,13 +91,13 @@ Route::middleware('auth')->group(function () {
 */
 Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->name('kasir.')->group(function () {
     Route::get('/dashboard', [KasirDashboardController::class, 'index'])->name('dashboard');
-    Route::resource('menu', KasirMenuController::class)->except(['show']);
     Route::get('/pos', [AdminPosController::class, 'index'])->name('pos.index');
     Route::post('/pos/pesan', [AdminPosController::class, 'store'])->name('pos.store');
     Route::get('/pesanan', [KasirOrderController::class, 'konfirmasiIndex'])->name('pesanan.index');
     Route::patch('/pesanan/{order}/status', [KasirOrderController::class, 'updateStatus'])->name('pesanan.status');
     Route::get('/laporan', [KasirOrderController::class, 'laporan'])->name('laporan.index');
     Route::get('/struk/{order}', [KasirOrderController::class, 'struk'])->name('struk');
+    Route::any('/menu/{any?}', fn () => abort(403, 'Akses Ditolak: Kasir tidak dapat mengelola menu.'))->where('any', '.*')->name('menu.blocked');
     Route::match(['get', 'put', 'patch', 'delete'], '/pengguna/{id?}', [KasirOrderController::class, 'blokirKelolaPengguna'])->name('pengguna.blocked');
 });
 

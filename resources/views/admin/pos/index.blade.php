@@ -15,20 +15,41 @@
         <div class="lg:col-span-7 space-y-4">
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 @foreach($menus as $menu)
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex flex-col justify-between">
+                    @php
+                        $inCartQty = $cart[$menu->id]['quantity'] ?? 0;
+                        $currentStock = (int) ($menu->stock ?? 0);
+                        $isOutOfStock = $currentStock <= 0 || $inCartQty >= $currentStock;
+                    @endphp
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex flex-col justify-between {{ $currentStock <= 0 ? 'opacity-65' : '' }}">
                         <div>
-                            <img src="{{ $menu->image }}" alt="{{ $menu->name }}" class="w-full h-28 object-cover rounded-xl mb-2">
+                            <div class="relative">
+                                <img src="{{ $menu->image }}" alt="{{ $menu->name }}" class="w-full h-28 object-cover rounded-xl mb-2">
+                                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold {{ $currentStock <= 0 ? 'bg-rose-600 text-white' : 'bg-slate-900/80 text-white' }}">
+                                    {{ $currentStock <= 0 ? 'Stok Habis' : 'Stok: ' . $currentStock }}
+                                </span>
+                            </div>
                             <h3 class="text-xs font-bold text-slate-800 line-clamp-1">{{ $menu->name }}</h3>
                             <p class="text-xs font-extrabold text-[#e8503a] mt-0.5">{{ $menu->formatted_price }}</p>
                         </div>
-                        <form action="{{ route('cart.add') }}" method="POST" class="mt-2">
-                            @csrf
-                            <input type="hidden" name="menu_id" value="{{ $menu->id }}">
-                            <input type="hidden" name="quantity" value="1">
-                            <button type="submit" class="w-full btn-brand py-2 rounded-xl text-[11px] font-bold">
-                                + Tambah
+
+                        @if($currentStock <= 0)
+                            <button type="button" disabled class="mt-2 w-full bg-slate-200 text-slate-500 py-2 rounded-xl text-[11px] font-bold cursor-not-allowed">
+                                Stok Habis
                             </button>
-                        </form>
+                        @elseif($inCartQty >= $currentStock)
+                            <button type="button" disabled class="mt-2 w-full bg-amber-100 text-amber-700 py-2 rounded-xl text-[11px] font-bold cursor-not-allowed">
+                                Maks. Stok ({{ $currentStock }})
+                            </button>
+                        @else
+                            <form action="{{ route('cart.add') }}" method="POST" class="mt-2">
+                                @csrf
+                                <input type="hidden" name="menu_id" value="{{ $menu->id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="w-full btn-brand py-2 rounded-xl text-[11px] font-bold cursor-pointer">
+                                    + Tambah
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -37,23 +58,61 @@
         <!-- Panel Transaksi Kasir -->
         <div class="lg:col-span-5">
             <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4 sticky top-24">
-                <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">Keranjang Kasir</h2>
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h2 class="text-base font-extrabold text-slate-900">Keranjang Kasir</h2>
+                    @if(!empty($cart))
+                        <form action="{{ route('cart.clear') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">
+                                Kosongkan
+                            </button>
+                        </form>
+                    @endif
+                </div>
 
-                @php $subtotal = 0; @endphp
+                @php
+                    $subtotal = 0;
+                    $hasDeletedOrEmptyStock = false;
+                @endphp
                 @forelse($cart as $id => $item)
-                    @php $subtotal += $item['price'] * $item['quantity']; @endphp
-                    <div class="flex items-center justify-between text-xs border-b border-slate-50 pb-2">
-                        <div>
-                            <p class="font-bold text-slate-800">{{ $item['name'] }}</p>
-                            <p class="text-slate-400">{{ $item['quantity'] }} x Rp {{ number_format($item['price'], 0, ',', '.') }}</p>
+                    @php
+                        $menuId = $item['id'] ?? $id;
+                        $dbMenu = $menus->firstWhere('id', $menuId) ?? \App\Models\Menu::find($menuId);
+                        $isInvalidItem = !$dbMenu || ($dbMenu->stock ?? 0) <= 0 || ($dbMenu->stock ?? 0) < $item['quantity'];
+                        if ($isInvalidItem) {
+                            $hasDeletedOrEmptyStock = true;
+                        }
+                        $itemPrice = $dbMenu ? $dbMenu->price : $item['price'];
+                        $subtotal += $itemPrice * $item['quantity'];
+                    @endphp
+                    <div class="flex items-center justify-between text-xs border-b border-slate-50 pb-2.5 {{ $isInvalidItem ? 'bg-rose-50/70 p-2 rounded-xl' : '' }}">
+                        <div class="pr-2">
+                            <p class="font-bold text-slate-800">{{ $dbMenu ? $dbMenu->name : $item['name'] }}</p>
+                            <p class="text-slate-400">{{ $item['quantity'] }} x Rp {{ number_format($itemPrice, 0, ',', '.') }}</p>
+                            @if(!$dbMenu)
+                                <span class="text-[10px] font-bold text-rose-600">Menu sudah dihapus oleh Admin!</span>
+                            @elseif(($dbMenu->stock ?? 0) <= 0)
+                                <span class="text-[10px] font-bold text-rose-600">Stok menu sudah habis (0)!</span>
+                            @elseif(($dbMenu->stock ?? 0) < $item['quantity'])
+                                <span class="text-[10px] font-bold text-rose-600">Stok tidak cukup (tersisa {{ $dbMenu->stock }})!</span>
+                            @endif
                         </div>
-                        <span class="font-bold text-slate-800">Rp {{ number_format($item['price'] * $item['quantity'], 0, ',', '.') }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-800">Rp {{ number_format($itemPrice * $item['quantity'], 0, ',', '.') }}</span>
+                            <form action="{{ route('cart.remove') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="menu_id" value="{{ $menuId }}">
+                                <button type="submit" class="text-rose-500 hover:text-rose-700 px-1.5 py-0.5 rounded cursor-pointer" title="Hapus item">
+                                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 @empty
                     <p class="text-xs text-slate-400 py-4 text-center">Belum ada item dipilih.</p>
                 @endforelse
 
-                <form action="{{ auth()->user()->role === 'kasir' ? route('kasir.pos.store') : route('admin.pos.store') }}" method="POST" class="space-y-3 pt-2">
+                <form action="{{ auth()->user()->role === 'kasir' ? route('kasir.pos.store') : route('admin.pos.store') }}" method="POST" id="pos-checkout-form" onsubmit="return handlePosSubmit(event, {{ $subtotal }})" class="space-y-3 pt-2">
                     @csrf
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Akun Pelanggan (Opsional)</label>
@@ -73,7 +132,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Bayar</label>
-                            <select name="payment_method" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                            <select name="payment_method" id="payment_method" onchange="validatePosPayment({{ $subtotal }})" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
                                 <option value="tunai">Tunai (Cash)</option>
                                 <option value="qris">QRIS</option>
                                 <option value="transfer_bank">Transfer Bank</option>
@@ -81,7 +140,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Uang Diterima (Rp)</label>
-                            <input type="number" id="cash_received" oninput="calcChange({{ $subtotal }})" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                            <input type="number" name="cash_received" id="cash_received" min="0" oninput="validatePosPayment({{ $subtotal }})" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed">
                         </div>
                     </div>
 
@@ -90,13 +149,20 @@
                             <span>Total Tagihan</span>
                             <span class="text-[#e8503a]">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                         </div>
-                        <div class="flex justify-between font-bold text-emerald-700">
+                        <div class="flex justify-between font-bold text-emerald-700" id="change_row">
                             <span>Kembalian</span>
                             <span id="cash_change">Rp 0</span>
                         </div>
                     </div>
 
-                    <button type="submit" {{ empty($cart) ? 'disabled' : '' }} class="w-full btn-brand py-3 rounded-xl text-xs font-bold disabled:opacity-50">
+                    <p id="pos_error_msg" class="hidden text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+                    <button
+                        type="submit"
+                        id="btn_submit_pos"
+                        {{ (empty($cart) || $hasDeletedOrEmptyStock) ? 'disabled' : '' }}
+                        class="w-full btn-brand py-3 rounded-xl text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
                         Proses Pembayaran & Cetak Struk
                     </button>
                 </form>
@@ -106,14 +172,86 @@
 </div>
 
 <script>
+    const isCartEmpty = {{ empty($cart) ? 'true' : 'false' }};
+    const hasInvalidItem = {{ $hasDeletedOrEmptyStock ? 'true' : 'false' }};
+
     function fillCustomer(sel) {
         const opt = sel.options[sel.selectedIndex];
         document.getElementById('pos_name').value = opt.getAttribute('data-name') || 'Pelanggan Umum (Walk-In)';
     }
-    function calcChange(total) {
-        const paid = parseInt(document.getElementById('cash_received').value || 0);
-        const diff = paid - total;
-        document.getElementById('cash_change').innerText = diff >= 0 ? 'Rp ' + diff.toLocaleString('id-ID') : 'Kurang Rp ' + Math.abs(diff).toLocaleString('id-ID');
+
+    function validatePosPayment(total) {
+        const method = document.getElementById('payment_method').value;
+        const cashInput = document.getElementById('cash_received');
+        const changeEl = document.getElementById('cash_change');
+        const changeRow = document.getElementById('change_row');
+        const errorEl = document.getElementById('pos_error_msg');
+        const submitBtn = document.getElementById('btn_submit_pos');
+
+        // Kunci kolom uang diterima jika metode bukan tunai
+        if (method !== 'tunai') {
+            cashInput.value = '';
+            cashInput.disabled = true;
+            cashInput.placeholder = 'Otomatis Lunas';
+        } else {
+            cashInput.disabled = false;
+            cashInput.placeholder = 'Masukkan nominal tunai';
+        }
+
+        if (isCartEmpty) {
+            submitBtn.disabled = true;
+            return false;
+        }
+
+        if (hasInvalidItem) {
+            errorEl.innerText = 'Terdapat menu yang stoknya habis atau sudah dihapus Admin. Hapus item tersebut terlebih dahulu!';
+            errorEl.classList.remove('hidden');
+            submitBtn.disabled = true;
+            return false;
+        }
+
+        if (method === 'tunai') {
+            const rawVal = cashInput.value.trim();
+            const paid = rawVal === '' ? NaN : Number(rawVal);
+
+            if (isNaN(paid) || paid < 0 || paid < total) {
+                const kurang = isNaN(paid) ? total : (total - paid);
+                changeRow.classList.remove('text-emerald-700');
+                changeRow.classList.add('text-rose-600');
+                changeEl.innerText = isNaN(paid) ? '- Rp ' + total.toLocaleString('id-ID') : 'Kurang Rp ' + kurang.toLocaleString('id-ID');
+                errorEl.innerText = 'Uang tunai tidak boleh kosong, minus, atau kurang dari total tagihan (Rp ' + total.toLocaleString('id-ID') + ')!';
+                errorEl.classList.remove('hidden');
+                submitBtn.disabled = true;
+                return false;
+            }
+
+            const diff = paid - total;
+            changeRow.classList.remove('text-rose-600');
+            changeRow.classList.add('text-emerald-700');
+            changeEl.innerText = 'Rp ' + diff.toLocaleString('id-ID');
+            errorEl.classList.add('hidden');
+            submitBtn.disabled = false;
+            return true;
+        } else {
+            changeRow.classList.remove('text-rose-600');
+            changeRow.classList.add('text-emerald-700');
+            changeEl.innerText = 'Rp 0 (Non-Tunai)';
+            errorEl.classList.add('hidden');
+            submitBtn.disabled = false;
+            return true;
+        }
     }
+
+    function handlePosSubmit(event, total) {
+        if (!validatePosPayment(total)) {
+            event.preventDefault();
+            return false;
+        }
+        return true;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        validatePosPayment({{ $subtotal }});
+    });
 </script>
 @endsection
