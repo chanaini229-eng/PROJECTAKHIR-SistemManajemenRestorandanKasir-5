@@ -33,7 +33,7 @@
     </style>
     @stack('styles')
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 antialiased">
+<body class="min-h-screen flex flex-col bg-slate-50 antialiased overflow-x-clip">
 
     <!-- Top Progress Bar Saat Pindah Halaman -->
     <div id="top-loader" class="no-print fixed top-0 left-0 h-1 bg-gradient-to-r from-[#e8503a] via-amber-500 to-[#e8503a] z-50 transition-all duration-300 w-0 opacity-0 pointer-events-none"></div>
@@ -41,7 +41,7 @@
     <!-- Main Navigation Bar -->
     <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20">
+            <div class="flex items-center justify-between h-16">
                 <!-- Brand Logo (Admin langsung ke Kelola Menu, Kasir langsung ke Dashboard Kasir) -->
                 @php
                     $logoUrl = route('home');
@@ -50,13 +50,13 @@
                         elseif (auth()->user()->role === 'kasir') $logoUrl = route('kasir.dashboard');
                     }
                 @endphp
-                <a href="{{ $logoUrl }}" class="flex items-center gap-3 group">
-                    <div class="w-11 h-11 rounded-2xl bg-orange-500/10 flex items-center justify-center text-orange-600 border border-orange-200/50 group-hover:scale-105 transition-transform">
-                        <i class="fa-solid fa-kitchen-set text-2xl text-[#e8503a]"></i>
+                <a href="{{ $logoUrl }}" class="flex items-center gap-2.5 group">
+                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 flex items-center justify-center text-orange-600 border border-orange-200/50 group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-kitchen-set text-xl text-[#e8503a]"></i>
                     </div>
                     <div>
-                        <span class="text-2xl font-extrabold tracking-tight text-slate-900">Rasa<span class="text-[#e8503a]">Kita</span></span>
-                        <p class="text-[11px] font-medium text-slate-400 -mt-1 tracking-wide">Pusat Makanan, Nikmati Rasanya</p>
+                        <span class="text-xl font-extrabold tracking-tight text-slate-900">Rasa<span class="text-[#e8503a]">Kita</span></span>
+                        <p class="text-[10px] font-medium text-slate-400 -mt-1 tracking-wide">Pusat Makanan, Nikmati Rasanya</p>
                     </div>
                 </a>
 
@@ -147,7 +147,7 @@
                             </div>
                         </div>
                     @else
-                        <a href="{{ route('login') }}" class="btn-brand px-5 py-2.5 rounded-full text-xs font-bold tracking-wide shadow-sm flex items-center gap-1.5">
+                        <a href="{{ route('login') }}" class="btn-brand px-4 py-2 rounded-full text-xs font-bold tracking-wide shadow-sm flex items-center gap-1.5">
                             <i class="fa-regular fa-user"></i>
                             <span>Masuk / Daftar</span>
                         </a>
@@ -194,7 +194,7 @@
         <!-- Ambient Glow Halus -->
         <div class="pointer-events-none absolute -top-24 right-16 w-64 h-64 rounded-full bg-[#e8503a]/10 blur-3xl"></div>
 
-        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
 
                 <!-- Col 1: Brand & Deskripsi Singkat -->
