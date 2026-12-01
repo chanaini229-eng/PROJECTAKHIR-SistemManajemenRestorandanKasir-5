@@ -93,7 +93,7 @@
 
                     <div class="space-y-3">
                         <!-- Option 1: QRIS -->
-                        <label class="flex items-center justify-between p-3.5 border-2 border-orange-500/80 bg-orange-50/40 rounded-2xl cursor-pointer hover:bg-orange-50 transition">
+                        <label class="flex items-center justify-between p-3.5 border border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 transition">
                             <div class="flex items-center gap-3">
                                 <input type="radio" name="payment_method" value="qris" checked class="w-4 h-4 text-[#e8503a] focus:ring-[#e8503a]">
                                 <div>
