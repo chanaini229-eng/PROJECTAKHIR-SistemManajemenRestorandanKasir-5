@@ -138,18 +138,7 @@
                         </div>
 
                         <div class="space-y-2">
-                            <div class="flex items-center justify-between">
-                                <p class="text-base font-extrabold text-[#e8503a]">{{ $menu->formatted_price }}</p>
-                                <button 
-                                    type="button" 
-                                    onclick="openRestockModal({{ $menu->id }}, '{{ addslashes($menu->name) }}', {{ $stock }})"
-                                    class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/70 text-[11px] font-bold transition flex items-center gap-1"
-                                    title="Tambah atau Atur Stok Menu"
-                                >
-                                    <i class="fa-solid fa-boxes-stacked text-[10px]"></i>
-                                    <span>Restok</span>
-                                </button>
-                            </div>
+                            <p class="text-base font-extrabold text-[#e8503a]">{{ $menu->formatted_price }}</p>
 
                             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                                 <a href="{{ route('admin.menus.edit', $menu->id) }}" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold text-center transition">
@@ -285,72 +274,6 @@
 
 </div>
 
-<!-- Modal Restok Cepat -->
-<div id="restockModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">
-                    <i class="fa-solid fa-boxes-stacked"></i>
-                </div>
-                <div>
-                    <h3 class="text-base font-bold text-slate-800">Restok Menu</h3>
-                    <p id="restockMenuName" class="text-xs font-semibold text-[#e8503a]"></p>
-                </div>
-            </div>
-            <button type="button" onclick="closeRestockModal()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-
-        <form id="restockForm" method="POST" class="space-y-4">
-            @csrf
-            @method('PATCH')
-
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-500">Sisa Stok Saat Ini</span>
-                <span id="restockCurrentStock" class="text-sm font-extrabold text-slate-900">0</span>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-2">Pilih Mode Update</label>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <label class="cursor-pointer">
-                        <input type="radio" name="mode" value="add" class="peer sr-only" checked>
-                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/70 text-center transition">
-                            <p class="text-xs font-bold text-slate-800">+ Tambah Stok</p>
-                            <p class="text-[10px] text-slate-500">Menambah dari sisa</p>
-                        </div>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="mode" value="set" class="peer sr-only">
-                        <div class="p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 peer-checked:border-[#e8503a] peer-checked:bg-orange-50/70 text-center transition">
-                            <p class="text-xs font-bold text-slate-800">Atur Total Baru</p>
-                            <p class="text-[10px] text-slate-500">Timpa jumlah stok</p>
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jumlah Porsi *</label>
-                <input type="number" name="amount" id="restockAmountInput" value="10" required min="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:border-emerald-600">
-                <div class="flex items-center gap-2 mt-2">
-                    <button type="button" onclick="document.getElementById('restockAmountInput').value = 10" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">10</button>
-                    <button type="button" onclick="document.getElementById('restockAmountInput').value = 25" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">25</button>
-                    <button type="button" onclick="document.getElementById('restockAmountInput').value = 50" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">50</button>
-                    <button type="button" onclick="document.getElementById('restockAmountInput').value = 100" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">100</button>
-                </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button type="button" onclick="closeRestockModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50">Batal</button>
-                <button type="submit" class="btn-brand px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm">Simpan Stok</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <!-- Modal Tambah Kategori -->
 <div id="addCategoryModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-5">
@@ -437,18 +360,6 @@
 </div>
 
 <script>
-    function openRestockModal(id, name, currentStock) {
-        const form = document.getElementById('restockForm');
-        form.action = "{{ url('admin/menus') }}/" + id + "/restock";
-        document.getElementById('restockMenuName').innerText = name;
-        document.getElementById('restockCurrentStock').innerText = currentStock + ' porsi';
-        document.getElementById('restockAmountInput').value = 10;
-        document.getElementById('restockModal').classList.remove('hidden');
-    }
-    function closeRestockModal() {
-        document.getElementById('restockModal').classList.add('hidden');
-    }
-
     function switchTab(tab) {
         const tabBtnMenu = document.getElementById('tabBtnMenu');
         const tabBtnKategori = document.getElementById('tabBtnKategori');
