@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Kasir;
 
 use App\Http\Controllers\Controller;
+use App\Models\Menu;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class KasirOrderController extends Controller
 {
-    // Halaman Konfirmasi Pesanan Mandiri Pelanggan
     public function konfirmasiIndex(Request $request)
     {
         $orders = Order::with(['user', 'items'])
@@ -24,23 +25,69 @@ class KasirOrderController extends Controller
         return view('kasir.pesanan.index', compact('orders'));
     }
 
-    // Proses Konfirmasi Status Pesanan & Pembayaran
     public function updateStatus(Request $request, Order $order)
     {
         $validated = $request->validate([
             'order_status' => 'required|in:menunggu,diproses,selesai,dibatalkan',
             'payment_status' => 'required|in:pending,paid,failed',
+            'uang_bayar' => 'nullable|numeric',
         ]);
 
-        $order->update([
-            'order_status' => $validated['order_status'],
-            'payment_status' => $validated['payment_status'],
-        ]);
+        // Poin 17: Validasi pembayaran minus / kurang dari total harga tidak bisa diproses
+        if ($request->filled('uang_bayar')) {
+            $uangBayar = (float) $request->uang_bayar;
+            if ($uangBayar < 0 || $uangBayar < (float) $order->total_price) {
+                return back()->with('error', 'Pembayaran gagal: Uang bayar kurang dari total tagihan (Rp ' . number_format($order->total_price, 0, ',', '.') . ') atau bernilai minus.');
+            }
+        }
 
-        return back()->with('success', "Pesanan {$order->order_number} berhasil dikonfirmasi & diperbarui!");
+        $oldStatus = $order->order_status;
+        $newStatus = $validated['order_status'];
+
+        try {
+            DB::transaction(function () use ($order, $validated, $oldStatus, $newStatus) {
+                // Poin 19: Jika pesanan dibatalkan (sebelumnya belum dibatalkan), kembalikan stok menu yang masih ada
+                if ($newStatus === 'dibatalkan' && $oldStatus !== 'dibatalkan') {
+                    $order->load('items');
+                    foreach ($order->items as $item) {
+                        if ($item->menu_id) {
+                            Menu::where('id', $item->menu_id)->increment('stock', $item->quantity);
+                        }
+                    }
+                }
+
+                // Poin 18 & 19: Jika pesanan yang sebelumnya dibatalkan diaktifkan kembali, cek keberadaan menu & kecukupan stok
+                if ($oldStatus === 'dibatalkan' && $newStatus !== 'dibatalkan') {
+                    $order->load('items');
+                    foreach ($order->items as $item) {
+                        $menu = $item->menu_id ? Menu::lockForUpdate()->find($item->menu_id) : null;
+                        if (!$menu) {
+                            throw new \RuntimeException("Menu '{$item->menu_name}' sudah dihapus oleh Admin sehingga pesanan tidak dapat diproses kembali.");
+                        }
+                        if ($menu->stock < $item->quantity) {
+                            throw new \RuntimeException("Stok menu '{$menu->name}' tidak mencukupi (tersisa {$menu->stock}).");
+                        }
+                        $menu->decrement('stock', $item->quantity);
+                    }
+                }
+
+                $order->order_status = $newStatus;
+                $order->payment_status = ($newStatus === 'dibatalkan' && $validated['payment_status'] === 'pending')
+                    ? 'failed'
+                    : $validated['payment_status'];
+                $order->save();
+            });
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal memperbarui status: ' . $e->getMessage());
+        }
+
+        $pesan = $newStatus === 'dibatalkan'
+            ? "Pesanan {$order->order_number} berhasil DIBATALKAN dan stok menu telah dikembalikan!"
+            : "Pesanan {$order->order_number} berhasil diperbarui menjadi " . strtoupper($newStatus) . "!";
+
+        return back()->with('success', $pesan);
     }
 
-    // Laporan Transaksi & Struk Semua Pengguna
     public function laporan(Request $request)
     {
         $orders = Order::with(['user', 'items'])
@@ -60,14 +107,12 @@ class KasirOrderController extends Controller
         return view('kasir.laporan.index', compact('orders', 'totalOmzet'));
     }
 
-    // Cetak Struk Pembayaran Semua Pelanggan
     public function struk(Order $order)
     {
         $order->load(['items', 'user']);
         return view('kasir.struk', compact('order'));
     }
 
-    // ATURAN KASIR 1: Kasir TIDAK BISA mengubah identitas pengguna
     public function blokirKelolaPengguna()
     {
         abort(403, 'Akses Ditolak: Role Kasir tidak diperbolehkan mengubah atau menghapus identitas pengguna.');

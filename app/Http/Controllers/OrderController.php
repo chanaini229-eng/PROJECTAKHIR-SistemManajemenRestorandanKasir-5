@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Menu;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Http\Request;
@@ -10,9 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
-    /**
-     * Tampilan checkout menu
-     */
     public function checkout()
     {
         $cart = session()->get('cart', []);
@@ -34,9 +32,6 @@ class OrderController extends Controller
         return view('pelanggan.checkout', compact('cart', 'subtotal', 'deliveryFee', 'total', 'user'));
     }
 
-    /**
-     * ATURAN PELANGGAN 4: Bisa memesan makanan (Admin juga bisa memesan makanan)
-     */
     public function store(Request $request)
     {
         $cart = session()->get('cart', []);
@@ -64,47 +59,61 @@ class OrderController extends Controller
         $randomSeq = strtoupper(substr(uniqid(), -4));
         $orderNumber = 'RSK-' . $today . '-' . $randomSeq;
 
-        $order = DB::transaction(function () use ($validated, $subtotal, $deliveryFee, $total, $orderNumber, $cart) {
-            $order = Order::create([
-                'order_number' => $orderNumber,
-                'user_id' => Auth::id(),
-                'customer_name' => $validated['customer_name'],
-                'customer_phone' => $validated['customer_phone'],
-                'customer_address' => $validated['customer_address'],
-                'notes' => $validated['notes'] ?? null,
-                'subtotal' => $subtotal,
-                'delivery_fee' => $deliveryFee,
-                'total_price' => $total,
-                'payment_method' => $validated['payment_method'],
-                'payment_status' => $validated['payment_method'] === 'tunai' ? 'pending' : 'paid',
-                'order_status' => 'diproses',
-            ]);
+        try {
+            $order = DB::transaction(function () use ($validated, $subtotal, $deliveryFee, $total, $orderNumber, $cart) {
+                // Validasi dan kurangi stok setiap menu
+                foreach ($cart as $item) {
+                    if (!empty($item['id'])) {
+                        $menu = Menu::lockForUpdate()->find($item['id']);
+                        if (!$menu || $menu->stock < $item['quantity']) {
+                            throw new \Exception('Stok untuk menu "' . ($item['name'] ?? 'pilihan') . '" tidak mencukupi (tersisa ' . ($menu->stock ?? 0) . ').');
+                        }
+                        $menu->decrement('stock', $item['quantity']);
+                    }
+                }
 
-            foreach ($cart as $item) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'menu_id' => $item['id'] ?? null,
-                    'menu_name' => $item['name'],
-                    'price' => $item['price'],
-                    'quantity' => $item['quantity'],
-                    'subtotal' => $item['price'] * $item['quantity'],
-                    'notes' => $item['notes'] ?? null,
+                $order = Order::create([
+                    'order_number' => $orderNumber,
+                    'user_id' => Auth::id(),
+                    'customer_name' => $validated['customer_name'],
+                    'customer_phone' => $validated['customer_phone'],
+                    'customer_address' => $validated['customer_address'],
+                    'notes' => $validated['notes'] ?? null,
+                    'subtotal' => $subtotal,
+                    'delivery_fee' => $deliveryFee,
+                    'total_price' => $total,
+                    'payment_method' => $validated['payment_method'],
+                    'payment_status' => $validated['payment_method'] === 'tunai' ? 'pending' : 'paid',
+                    'order_status' => 'diproses',
                 ]);
-            }
 
-            return $order;
-        });
+                foreach ($cart as $item) {
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'menu_id' => $item['id'] ?? null,
+                        'menu_name' => $item['name'],
+                        'price' => $item['price'],
+                        'quantity' => $item['quantity'],
+                        'subtotal' => $item['price'] * $item['quantity'],
+                        'notes' => $item['notes'] ?? null,
+                    ]);
+                }
+
+                return $order;
+            });
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         session()->forget('cart');
 
-        // ATURAN PELANGGAN 5: Menampilkan struk pemesanan diri sendiri setelah melakukan transaksi
+        $tracker = \Illuminate\Support\Facades\Cache::store('database')->get('global_active_carts', []);
+        unset($tracker['user_' . auth()->id()], $tracker['guest_' . session()->getId()]);
+        \Illuminate\Support\Facades\Cache::store('database')->put('global_active_carts', $tracker, now()->addDays(7));
+
         return redirect()->route('order.receipt', $order->id)->with('success', 'Pesanan Anda berhasil dibuat! Berikut adalah struk transaksi Anda.');
     }
 
-    /**
-     * ATURAN PELANGGAN 5: Menampilkan struk pemesanan diri sendiri
-     * ATURAN PELANGGAN 3: Tidak bisa melihat laporan transaksi orang lain (Admin & Kasir diizinkan)
-     */
     public function receipt(Order $order)
     {
         if (!in_array(Auth::user()->role, ['admin', 'kasir']) && Auth::id() !== $order->user_id) {
@@ -116,10 +125,6 @@ class OrderController extends Controller
         return view('pelanggan.receipt', compact('order'));
     }
 
-    /**
-     * ATURAN PELANGGAN 2: Melihat laporan transaksi diri sendiri
-     * ATURAN PELANGGAN 3: Tidak bisa melihat laporan transaksi orang lain
-     */
     public function history()
     {
         $orders = Order::where('user_id', Auth::id())

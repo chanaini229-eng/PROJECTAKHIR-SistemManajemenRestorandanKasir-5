@@ -12,15 +12,15 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <form action="{{ route('admin.users.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
-                <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama / email..." class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs">
-                <select name="role" onchange="this.form.submit()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800">
-                    <option value="semua">Semua Role ({{ $stats['total'] }})</option>
-                    <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin ({{ $stats['admin'] }})</option>
-                    <option value="kasir" {{ request('role') === 'kasir' ? 'selected' : '' }}>Kasir ({{ $stats['kasir'] }})</option>
-                    <option value="pelanggan" {{ request('role') === 'pelanggan' ? 'selected' : '' }}>Pelanggan ({{ $stats['pelanggan'] }})</option>
-                </select>
+            <form action="{{ route('admin.users.index') }}" method="GET" class="flex items-center gap-2">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama atau email..." class="pl-9 pr-4 py-2.5 w-56 sm:w-64 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]">
+                </div>
                 <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Cari</button>
+                @if(request('cari'))
+                    <a href="{{ route('admin.users.index') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition" title="Reset Pencarian">Reset</a>
+                @endif
             </form>
 
             <button type="button" onclick="openAddUserModal()" class="btn-brand px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm">
@@ -115,18 +115,23 @@
                             @endif
                         </td>
                         <td class="py-4 px-5 text-right">
-                            <form action="{{ route('admin.users.role', $u->id) }}" method="POST" class="inline-flex items-center gap-2">
-                                @csrf
-                                @method('PATCH')
-                                <select name="role" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
-                                    <option value="pelanggan" {{ $u->role === 'pelanggan' ? 'selected' : '' }}>Pelanggan</option>
-                                    <option value="kasir" {{ $u->role === 'kasir' ? 'selected' : '' }}>Kasir</option>
-                                    <option value="admin" {{ $u->role === 'admin' ? 'selected' : '' }}>Admin</option>
-                                </select>
-                                <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#e8503a] text-white text-xs font-bold transition">
-                                    Simpan
-                                </button>
-                            </form>
+                            @if($u->role === 'admin')
+                                <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold">
+                                    <i class="fa-solid fa-lock text-[10px]"></i> Admin
+                                </span>
+                            @else
+                                <form action="{{ route('admin.users.role', $u->id) }}" method="POST" class="inline-flex items-center gap-2">
+                                    @csrf
+                                    @method('PATCH')
+                                    <select name="role" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+                                        <option value="pelanggan" {{ $u->role === 'pelanggan' ? 'selected' : '' }}>Pelanggan</option>
+                                        <option value="kasir" {{ $u->role === 'kasir' ? 'selected' : '' }}>Kasir</option>
+                                    </select>
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#e8503a] text-white text-xs font-bold transition">
+                                        Simpan
+                                    </button>
+                                </form>
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -170,34 +175,25 @@
         <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-4">
             @csrf
 
-            <!-- Pilihan Role Pengguna (Kartu Visual) -->
+            <!-- Pilihan Role Pengguna (2 Kolom Simetris Penuh) -->
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-2">Pilih Role Pengguna *</label>
-                <div class="grid grid-cols-3 gap-2.5">
-                    <label class="cursor-pointer">
+                <div class="grid grid-cols-2 gap-3 w-full">
+                    <label class="cursor-pointer block w-full">
                         <input type="radio" name="role" value="pelanggan" class="peer sr-only" {{ old('role', 'pelanggan') === 'pelanggan' ? 'checked' : '' }}>
-                        <div class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 peer-checked:border-[#e8503a] peer-checked:bg-orange-50/70 transition text-center">
-                            <i class="fa-solid fa-user text-base text-[#e8503a] mb-1"></i>
+                        <div class="w-full p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 peer-checked:border-[#e8503a] peer-checked:bg-orange-50/70 transition text-center">
+                            <i class="fa-solid fa-user text-base text-[#e8503a] mb-1 block"></i>
                             <p class="text-xs font-extrabold text-slate-800">Pelanggan</p>
                             <p class="text-[10px] text-slate-500 mt-0.5">Pesan makanan</p>
                         </div>
                     </label>
 
-                    <label class="cursor-pointer">
+                    <label class="cursor-pointer block w-full">
                         <input type="radio" name="role" value="kasir" class="peer sr-only" {{ old('role') === 'kasir' ? 'checked' : '' }}>
-                        <div class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50/70 transition text-center">
-                            <i class="fa-solid fa-cash-register text-base text-blue-600 mb-1"></i>
+                        <div class="w-full p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50/70 transition text-center">
+                            <i class="fa-solid fa-cash-register text-base text-blue-600 mb-1 block"></i>
                             <p class="text-xs font-extrabold text-slate-800">Kasir</p>
                             <p class="text-[10px] text-slate-500 mt-0.5">Konfirmasi & struk</p>
-                        </div>
-                    </label>
-
-                    <label class="cursor-pointer">
-                        <input type="radio" name="role" value="admin" class="peer sr-only" {{ old('role') === 'admin' ? 'checked' : '' }}>
-                        <div class="p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/70 transition text-center">
-                            <i class="fa-solid fa-user-shield text-base text-emerald-600 mb-1"></i>
-                            <p class="text-xs font-extrabold text-slate-800">Admin</p>
-                            <p class="text-[10px] text-slate-500 mt-0.5">Akses penuh</p>
                         </div>
                     </label>
                 </div>
@@ -222,11 +218,6 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
                 <input type="text" name="phone" value="{{ old('phone') }}" placeholder="0812xxxxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]">
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat</label>
-                <textarea name="address" rows="2" placeholder="Alamat lengkap pengguna (opsional)" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]">{{ old('address') }}</textarea>
             </div>
 
             <div class="pt-3 flex justify-end gap-2">

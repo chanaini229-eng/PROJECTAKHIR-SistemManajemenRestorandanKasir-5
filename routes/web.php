@@ -15,13 +15,7 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| RasaKita Routes - Khusus Role Pelanggan
-|--------------------------------------------------------------------------
-*/
-
-// Akses file storage publik (fallback jika symlink belum aktif)
+// Akses file storage publik
 Route::get('/storage/{path}', function (string $path) {
     $filePath = storage_path('app/public/' . $path);
     if (!file_exists($filePath)) {
@@ -30,18 +24,25 @@ Route::get('/storage/{path}', function (string $path) {
     return response()->file($filePath);
 })->where('path', '.*');
 
-// Beranda / Dashboard Pelanggan
-Route::get('/', [HomeController::class, 'index'])->name('home');
+// Beranda (Poin 2: Admin langsung diarahkan ke Kelola Menu, Kasir langsung ke Dashboard Kasir)
+Route::get('/', function (\Illuminate\Http\Request $request) {
+    if (auth()->check()) {
+        if (auth()->user()->role === 'admin') {
+            return redirect()->route('admin.menus.index');
+        }
+        if (auth()->user()->role === 'kasir') {
+            return redirect()->route('kasir.dashboard');
+        }
+    }
+    return app(HomeController::class)->index($request);
+})->name('home');
 
-// Daftar Menu (Hanya bisa melihat & memesan, tidak bisa kelola menu)
 Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
-
-// Informasi Toko
 Route::get('/tentang-kami', [HomeController::class, 'about'])->name('about');
 Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
 Route::post('/kontak', [HomeController::class, 'sendContact'])->name('contact.send');
 
-// Keranjang Pesanan (Shopping Cart)
+// Keranjang Pesanan (Poin 1: Admin diblokir memesan)
 Route::prefix('keranjang')->name('cart.')->group(function () {
     Route::get('/', [CartController::class, 'index'])->name('index');
     Route::post('/tambah', [CartController::class, 'add'])->name('add');
@@ -50,7 +51,7 @@ Route::prefix('keranjang')->name('cart.')->group(function () {
     Route::post('/kosongkan', [CartController::class, 'clear'])->name('clear');
 });
 
-// Autentikasi Pelanggan
+// Autentikasi
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -58,78 +59,60 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/quick-login/{role}', [AuthController::class, 'quickLogin'])->name('quick.login');
 
-// Fitur Pemesanan & Transaksi Pelanggan + Profil Diri Sendiri
 Route::middleware('auth')->group(function () {
-    // Edit Profil Diri Sendiri (Berlaku untuk Pelanggan & Kasir)
     Route::get('/profil', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
 
-    // Checkout & Pemesanan Makanan (Aturan 4)
-    Route::get('/checkout', [OrderController::class, 'checkout'])->name('order.checkout');
-    Route::post('/checkout', [OrderController::class, 'store'])->name('order.store');
+    // Checkout & Pemesanan (Poin 1: Admin tidak dapat memesan)
+    Route::get('/checkout', function () {
+        if (auth()->user()->role === 'admin') {
+            return redirect()->route('admin.menus.index')->with('error', 'Admin tidak dapat memesan pesanan.');
+        }
+        return app(OrderController::class)->checkout();
+    })->name('order.checkout');
 
-    // Menampilkan Struk Pemesanan Diri Sendiri (Aturan 5 & 3)
+    Route::post('/checkout', function (\Illuminate\Http\Request $request) {
+        if (auth()->user()->role === 'admin') {
+            return redirect()->route('admin.menus.index')->with('error', 'Admin tidak dapat memesan pesanan.');
+        }
+        return app(OrderController::class)->store($request);
+    })->name('order.store');
+
     Route::get('/struk/{order}', [OrderController::class, 'receipt'])->name('order.receipt');
-
-    // Melihat Laporan Transaksi Diri Sendiri (Aturan 2 & 3)
-    Route::get('/riwayat-transaksi', [OrderController::class, 'history'])->name('order.history');
-
-    // Aturan 1: Pembatasan Kelola Menu (Pelanggan otomatis ditolak 403 Forbidden)
-    Route::prefix('kelola-menu')->name('menu.manage.')->group(function () {
-        Route::post('/', [MenuController::class, 'store'])->name('store');
-        Route::put('/{menu}', [MenuController::class, 'update'])->name('update');
-        Route::delete('/{menu}', [MenuController::class, 'destroy'])->name('destroy');
-    });
+    
+    // Fallback agar link lama ke order.history tidak menyebabkan RouteNotFoundException
+    Route::get('/riwayat-transaksi', fn() => redirect()->route('home'))->name('order.history');
 });
 
 /*
 |--------------------------------------------------------------------------
-| RasaKita Routes - Khusus Role Kasir
+| RasaKita Routes - Khusus Role Kasir (Poin 3: Admin tidak dapat menjadi kasir)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:kasir,admin'])->prefix('kasir')->name('kasir.')->group(function () {
-    // Dashboard Kasir
+Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->name('kasir.')->group(function () {
     Route::get('/dashboard', [KasirDashboardController::class, 'index'])->name('dashboard');
-
-    // Daftar Menu (Kelola Menu: Tambah, Edit, Hapus)
-    Route::resource('menu', KasirMenuController::class)->except(['show']);
-
-    // Mode Kasir / Pemesanan Langsung (POS)
     Route::get('/pos', [AdminPosController::class, 'index'])->name('pos.index');
     Route::post('/pos/pesan', [AdminPosController::class, 'store'])->name('pos.store');
-
-    // Konfirmasi Pesanan Mandiri dari Pelanggan
     Route::get('/pesanan', [KasirOrderController::class, 'konfirmasiIndex'])->name('pesanan.index');
     Route::patch('/pesanan/{order}/status', [KasirOrderController::class, 'updateStatus'])->name('pesanan.status');
-
-    // Laporan Transaksi & Struk Semua Pengguna
     Route::get('/laporan', [KasirOrderController::class, 'laporan'])->name('laporan.index');
     Route::get('/struk/{order}', [KasirOrderController::class, 'struk'])->name('struk');
-
-    // Aturan Kasir 1: Pembatasan ubah identitas pengguna (403 Forbidden)
+    Route::any('/menu/{any?}', fn () => abort(403, 'Akses Ditolak: Kasir tidak dapat mengelola menu.'))->where('any', '.*')->name('menu.blocked');
     Route::match(['get', 'put', 'patch', 'delete'], '/pengguna/{id?}', [KasirOrderController::class, 'blokirKelolaPengguna'])->name('pengguna.blocked');
 });
 
 /*
 |--------------------------------------------------------------------------
-| RasaKita Routes - Khusus Role Admin
+| RasaKita Routes - Khusus Role Admin (Poin 2 & 3: Tanpa Dashboard & Tanpa Kasir)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    // Kelola Menu (Tambah, Edit, Hapus)
+    Route::get('/', fn() => redirect()->route('admin.menus.index'));
     Route::resource('menus', AdminMenuController::class)->except(['show']);
-
-    // Kelola Kategori (Tambah, Edit, Hapus)
+    Route::patch('/menus/{menu}/favorite', [AdminMenuController::class, 'toggleFavorite'])->name('menus.favorite');
+    Route::patch('/menus/{menu}/restock', [AdminMenuController::class, 'restock'])->name('menus.restock'); // <--- Tambahkan ini
     Route::resource('categories', AdminCategoryController::class)->except(['show', 'create', 'edit']);
-
-    // Mode Kasir Admin
-    Route::get('/kasir', [AdminPosController::class, 'index'])->name('pos.index');
-    Route::post('/kasir/pesan', [AdminPosController::class, 'store'])->name('pos.store');
-
-    // Laporan Transaksi Tiap Pelanggan
     Route::get('/laporan-transaksi', [AdminReportController::class, 'index'])->name('reports.index');
-
-    // Kelola Pengguna & Role
     Route::get('/pengguna', [AdminUserController::class, 'index'])->name('users.index');
     Route::patch('/pengguna/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
     Route::post('/pengguna', [AdminUserController::class, 'store'])->name('users.store');

@@ -33,40 +33,55 @@
     <!-- Category Cards Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
         @forelse($categories as $category)
-            <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-[#fff1ee] text-[#e8503a] flex items-center justify-center text-xl shadow-xs">
+            <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm hover:shadow-md hover:border-orange-200/80 transition-all flex flex-col justify-between space-y-4 group">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#fff1ee] to-orange-100/70 text-[#e8503a] flex items-center justify-center text-xl shadow-xs shrink-0 group-hover:scale-105 transition-transform">
                             <i class="fa-solid {{ $category->icon ?: 'fa-utensils' }}"></i>
                         </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-800">{{ $category->name }}</h3>
-                            <p class="text-[11px] text-slate-400 font-mono">slug: {{ $category->slug }}</p>
+                        <div class="min-w-0">
+                            <h3 class="text-base font-extrabold text-slate-800 truncate">{{ $category->name }}</h3>
+                            @if($category->menus_count > 0)
+                                <p class="text-[11px] font-semibold text-emerald-600 flex items-center gap-1.5 mt-0.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    Tersedia
+                                </p>
+                            @else
+                                <p class="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5 mt-0.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                                    Belum Tersedia
+                                </p>
+                            @endif
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between pt-3 border-t border-slate-50 text-xs">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
-                        <i class="fa-solid fa-utensils text-[10px] text-slate-400"></i>
-                        {{ $category->menus_count }} Menu
-                    </span>
+                <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                    <a 
+                        href="{{ route('admin.menus.index', ['kategori' => $category->slug]) }}" 
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-[#fff1ee] text-slate-700 hover:text-[#e8503a] font-bold text-[11px] transition"
+                        title="Lihat daftar menu di kategori {{ $category->name }}"
+                    >
+                        <i class="fa-solid fa-utensils text-[10px]"></i>
+                        <span>{{ $category->menus_count }} Menu</span>
+                    </a>
 
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-1.5">
                         <button 
                             type="button" 
                             onclick="openEditCategoryModal({{ $category->id }}, '{{ addslashes($category->name) }}', '{{ addslashes($category->icon) }}')" 
-                            class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 text-xs font-semibold transition"
+                            class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold transition flex items-center gap-1"
                             title="Edit Kategori"
                         >
                             <i class="fa-solid fa-pen-to-square"></i>
+                            <span>Edit</span>
                         </button>
 
                         @if($category->menus_count === 0)
                             <form action="{{ route('admin.categories.destroy', $category->id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus kategori &quot;{{ addslashes($category->name) }}&quot;?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition" title="Hapus Kategori">
+                                <button type="submit" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition" title="Hapus Kategori">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </form>
@@ -74,7 +89,7 @@
                             <button 
                                 type="button" 
                                 onclick="alert('Kategori &quot;{{ addslashes($category->name) }}&quot; masih digunakan oleh {{ $category->menus_count }} menu. Pindahkan atau hapus menu terlebih dahulu sebelum menghapus kategori ini.')" 
-                                class="px-2.5 py-1.5 rounded-lg text-slate-300 cursor-not-allowed text-xs font-semibold"
+                                class="p-1.5 rounded-xl bg-slate-50 text-slate-300 cursor-not-allowed text-xs font-semibold"
                                 title="Tidak dapat dihapus karena masih ada menu"
                             >
                                 <i class="fa-solid fa-trash-can"></i>
@@ -123,33 +138,14 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Ikon</label>
-                <div class="grid grid-cols-6 gap-2 mb-2 p-2 bg-slate-50 rounded-xl border border-slate-100">
-                    <button type="button" onclick="selectAddIcon('fa-drumstick-bite')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Ayam"><i class="fa-solid fa-drumstick-bite"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-bowl-rice')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Nasi"><i class="fa-solid fa-bowl-rice"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-bowl-food')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Mie/Bakso"><i class="fa-solid fa-bowl-food"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-mug-hot')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Minuman Panas"><i class="fa-solid fa-mug-hot"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-glass-water')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Minuman Dingin"><i class="fa-solid fa-glass-water"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-cookie-bite')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Cemilan"><i class="fa-solid fa-cookie-bite"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-ice-cream')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Es / Dessert"><i class="fa-solid fa-ice-cream"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-burger')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Burger / Roti"><i class="fa-solid fa-burger"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-pizza-slice')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Pizza"><i class="fa-solid fa-pizza-slice"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-fish')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Ikan / Seafood"><i class="fa-solid fa-fish"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-leaf')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Sayur / Salad"><i class="fa-solid fa-leaf"></i></button>
-                    <button type="button" onclick="selectAddIcon('fa-utensils')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Umum"><i class="fa-solid fa-utensils"></i></button>
-                </div>
-                <div class="flex items-center gap-2">
-                    <div id="addIconPreview" class="w-10 h-10 rounded-xl bg-orange-50 text-[#e8503a] flex items-center justify-center text-lg border border-orange-200">
-                        <i class="fa-solid fa-utensils"></i>
-                    </div>
-                    <input 
-                        type="text" 
-                        name="icon" 
-                        id="addIconInput" 
-                        value="fa-utensils" 
-                        class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono" 
-                        placeholder="Contoh: fa-ice-cream"
-                    >
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Ikon</label>
+                <input type="hidden" name="icon" id="addIconInput" value="fa-utensils">
+                <div class="grid grid-cols-6 gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                    @foreach(['fa-drumstick-bite', 'fa-bowl-rice', 'fa-bowl-food', 'fa-mug-hot', 'fa-glass-water', 'fa-cookie-bite', 'fa-ice-cream', 'fa-burger', 'fa-pizza-slice', 'fa-fish', 'fa-leaf', 'fa-utensils'] as $ic)
+                        <button type="button" data-icon="{{ $ic }}" onclick="selectAddIcon('{{ $ic }}')" class="add-icon-btn p-2.5 rounded-xl bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm transition">
+                            <i class="fa-solid {{ $ic }}"></i>
+                        </button>
+                    @endforeach
                 </div>
             </div>
 
@@ -195,31 +191,14 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Ikon</label>
-                <div class="grid grid-cols-6 gap-2 mb-2 p-2 bg-slate-50 rounded-xl border border-slate-100">
-                    <button type="button" onclick="selectEditIcon('fa-drumstick-bite')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Ayam"><i class="fa-solid fa-drumstick-bite"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-bowl-rice')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Nasi"><i class="fa-solid fa-bowl-rice"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-bowl-food')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Mie/Bakso"><i class="fa-solid fa-bowl-food"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-mug-hot')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Minuman Panas"><i class="fa-solid fa-mug-hot"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-glass-water')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Minuman Dingin"><i class="fa-solid fa-glass-water"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-cookie-bite')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Cemilan"><i class="fa-solid fa-cookie-bite"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-ice-cream')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Es / Dessert"><i class="fa-solid fa-ice-cream"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-burger')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Burger / Roti"><i class="fa-solid fa-burger"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-pizza-slice')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Pizza"><i class="fa-solid fa-pizza-slice"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-fish')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Ikan / Seafood"><i class="fa-solid fa-fish"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-leaf')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Sayur / Salad"><i class="fa-solid fa-leaf"></i></button>
-                    <button type="button" onclick="selectEditIcon('fa-utensils')" class="icon-choice p-2 rounded-lg bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm" title="Umum"><i class="fa-solid fa-utensils"></i></button>
-                </div>
-                <div class="flex items-center gap-2">
-                    <div id="editIconPreview" class="w-10 h-10 rounded-xl bg-orange-50 text-[#e8503a] flex items-center justify-center text-lg border border-orange-200">
-                        <i class="fa-solid fa-utensils"></i>
-                    </div>
-                    <input 
-                        type="text" 
-                        name="icon" 
-                        id="editIconInput" 
-                        class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono"
-                    >
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Ikon</label>
+                <input type="hidden" name="icon" id="editIconInput" value="fa-utensils">
+                <div class="grid grid-cols-6 gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                    @foreach(['fa-drumstick-bite', 'fa-bowl-rice', 'fa-bowl-food', 'fa-mug-hot', 'fa-glass-water', 'fa-cookie-bite', 'fa-ice-cream', 'fa-burger', 'fa-pizza-slice', 'fa-fish', 'fa-leaf', 'fa-utensils'] as $ic)
+                        <button type="button" data-icon="{{ $ic }}" onclick="selectEditIcon('{{ $ic }}')" class="edit-icon-btn p-2.5 rounded-xl bg-white border border-slate-200 hover:border-orange-500 text-center text-slate-700 text-sm transition">
+                            <i class="fa-solid {{ $ic }}"></i>
+                        </button>
+                    @endforeach
                 </div>
             </div>
 
@@ -236,41 +215,44 @@
 </div>
 
 <script>
+    function highlightIconButtons(selector, activeIcon) {
+        document.querySelectorAll(selector).forEach(btn => {
+            if (btn.dataset.icon === activeIcon) {
+                btn.classList.add('border-[#e8503a]', 'bg-orange-50', 'text-[#e8503a]', 'ring-2', 'ring-orange-500/20');
+                btn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
+            } else {
+                btn.classList.remove('border-[#e8503a]', 'bg-orange-50', 'text-[#e8503a]', 'ring-2', 'ring-orange-500/20');
+                btn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
+            }
+        });
+    }
+
     function openAddCategoryModal() {
+        selectAddIcon('fa-utensils');
         document.getElementById('addCategoryModal').classList.remove('hidden');
     }
     function closeAddCategoryModal() {
         document.getElementById('addCategoryModal').classList.add('hidden');
     }
-
     function selectAddIcon(iconClass) {
         document.getElementById('addIconInput').value = iconClass;
-        document.getElementById('addIconPreview').innerHTML = '<i class="fa-solid ' + iconClass + '"></i>';
+        highlightIconButtons('.add-icon-btn', iconClass);
     }
-
-    document.getElementById('addIconInput').addEventListener('input', function() {
-        document.getElementById('addIconPreview').innerHTML = '<i class="fa-solid ' + (this.value || 'fa-utensils') + '"></i>';
-    });
 
     function openEditCategoryModal(id, name, icon) {
         const form = document.getElementById('editCategoryForm');
         form.action = "{{ url('admin/categories') }}/" + id;
         document.getElementById('editCategoryName').value = name;
-        document.getElementById('editIconInput').value = icon || 'fa-utensils';
-        document.getElementById('editIconPreview').innerHTML = '<i class="fa-solid ' + (icon || 'fa-utensils') + '"></i>';
+        const selected = icon || 'fa-utensils';
+        selectEditIcon(selected);
         document.getElementById('editCategoryModal').classList.remove('hidden');
     }
     function closeEditCategoryModal() {
         document.getElementById('editCategoryModal').classList.add('hidden');
     }
-
     function selectEditIcon(iconClass) {
         document.getElementById('editIconInput').value = iconClass;
-        document.getElementById('editIconPreview').innerHTML = '<i class="fa-solid ' + iconClass + '"></i>';
+        highlightIconButtons('.edit-icon-btn', iconClass);
     }
-
-    document.getElementById('editIconInput').addEventListener('input', function() {
-        document.getElementById('editIconPreview').innerHTML = '<i class="fa-solid ' + (this.value || 'fa-utensils') + '"></i>';
-    });
 </script>
 @endsection
