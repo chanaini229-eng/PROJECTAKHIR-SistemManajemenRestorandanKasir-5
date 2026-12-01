@@ -109,7 +109,7 @@
                         <span class="font-bold text-slate-800">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between pt-2">
-                        <span>Ongkos Kirim / Layanan</span>
+                        <span>Biaya Layanan</span>
                         <span class="font-bold text-slate-800">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between pt-3 text-sm font-extrabold text-slate-900">

@@ -58,8 +58,8 @@
                         <i class="fa-solid fa-bolt"></i>
                     </div>
                     <div>
-                        <h4 class="text-sm font-bold text-slate-800">Pengiriman Cepat & Rapi</h4>
-                        <p class="text-xs text-slate-500">Kemasan ramah lingkungan yang aman sampai di tangan Anda.</p>
+                        <h4 class="text-sm font-bold text-slate-800">Penyajian Cepat & Hangat</h4>
+                        <p class="text-xs text-slate-500">Penyajian yang cepat dan memastikan makanan tetap hangat saat disajikan.</p>
                     </div>
                 </div>
             </div>

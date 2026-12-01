@@ -17,7 +17,6 @@ class Menu extends Model
         'price',
         'stock',
         'image',
-        'rating',
         'reviews_count',
         'is_popular',
         'is_available',
@@ -26,7 +25,6 @@ class Menu extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'stock' => 'integer',
-        'rating' => 'float',
         'is_popular' => 'boolean',
         'is_available' => 'boolean',
     ];

@@ -4,9 +4,21 @@
 
 @section('content')
 @php
-    $isAdmin = auth()->check() && auth()->user()->role === 'admin';
+    $isAdmin = auth()->check() and auth()->user()->role === 'admin';
     $backUrl = $isAdmin ? route('admin.reports.index') : route('home');
     $backLabel = $isAdmin ? 'Kembali ke Laporan' : 'Kembali ke Beranda';
+
+    $paymentBadgeClass = match($order->payment_status) {
+        'paid'   => 'bg-emerald-100 text-emerald-800',
+        'failed' => 'bg-rose-100 text-rose-800',
+        default  => 'bg-amber-100 text-amber-800',
+    };
+
+    $paymentStatusText = match($order->payment_status) {
+        'paid'   => 'LUNAS',
+        'failed' => 'PEMBAYARAN GAGAL / DIBATALKAN',
+        default  => 'MENUNGGU PEMBAYARAN',
+    };
 @endphp
 
 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
@@ -40,8 +52,8 @@
         </div>
     </div>
 
-    <!-- Success Banner (Tampil hanya untuk Pelanggan) -->
-    @if(!$isAdmin)
+    <!-- Success Banner (Tampil hanya untuk Pelanggan saat pesanan masih diproses) -->
+    @if(!$isAdmin and $order->order_status === 'diproses')
         <div class="no-print mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-3 shadow-sm">
             <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0 text-sm">
                 <i class="fa-solid fa-check"></i>
@@ -93,7 +105,7 @@
                 </span>
             </div>
             <div class="col-span-2 pt-1">
-                <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Tujuan Pengantaran / Meja</span>
+                <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Nomor Meja</span>
                 <span class="font-medium text-slate-800">{{ $order->customer_address }}</span>
             </div>
             @if($order->notes)
@@ -134,7 +146,7 @@
                 <span class="font-bold text-slate-800">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-slate-600">
-                <span>Biaya Admin / Layanan</span>
+                <span>Biaya Layanan</span>
                 <span class="font-bold text-slate-800">Rp {{ number_format($order->delivery_fee, 0, ',', '.') }}</span>
             </div>
             <div class="flex justify-between text-base font-black text-slate-900 pt-3 border-t border-slate-100">
@@ -143,17 +155,22 @@
             </div>
             <div class="flex justify-between items-center pt-2">
                 <span class="text-[11px] text-slate-500">Status Pembayaran:</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $order->payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                    {{ $order->payment_status === 'paid' ? 'LUNAS' : 'MENUNGGU PEMBAYARAN' }}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $paymentBadgeClass }}">
+                    {{ $paymentStatusText }}
                 </span>
             </div>
         </div>
 
         <!-- Receipt Footer Note -->
         <div class="text-center pt-8 mt-6 border-t border-slate-100 text-slate-400 text-[11px] space-y-1">
-            <p class="font-bold text-slate-600">Terima kasih atas kunjungan Anda!</p>
-            <p>Struk ini sah sebagai bukti pembayaran resmi RasaKita.</p>
-            <p class="text-[10px]">Simpan struk ini untuk pengecekan pesanan Anda.</p>
+            @if($order->payment_status === 'failed' or $order->order_status === 'dibatalkan')
+                <p class="font-bold text-rose-600">Pesanan ini telah dibatalkan / pembayaran gagal.</p>
+                <p>Silakan lakukan pemesanan ulang apabila Anda masih menginginkan menu tersebut.</p>
+            @else
+                <p class="font-bold text-slate-600">Terima kasih atas kunjungan Anda!</p>
+                <p>Struk ini sah sebagai bukti pembayaran resmi RasaKita.</p>
+                <p class="text-[10px]">Simpan struk ini untuk pengecekan pesanan Anda.</p>
+            @endif
         </div>
 
     </div>

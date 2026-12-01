@@ -92,7 +92,6 @@ class AdminMenuController extends Controller
             'description' => $validated['description'],
             'image' => $imagePath,
             'is_popular' => $request->boolean('is_popular'),
-            'rating' => 4.8,
             'reviews_count' => 1,
         ]);
 

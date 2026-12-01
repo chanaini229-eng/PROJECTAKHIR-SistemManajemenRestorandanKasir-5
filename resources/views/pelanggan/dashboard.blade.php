@@ -255,7 +255,7 @@
                     <div class="w-14 h-14 rounded-2xl bg-[#fff1ee] text-[#e8503a] flex items-center justify-center text-xl shadow-sm group-hover:scale-110 transition-transform">
                         <i class="fa-solid fa-truck-fast"></i>
                     </div>
-                    <h4 class="text-xs sm:text-sm font-bold text-slate-800">Pengiriman Cepat</h4>
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-800">Penyajian Cepat & Hangat</h4>
                     <p class="text-[11px] text-slate-500">Pesanan sampai tepat waktu & hangat</p>
                 </div>
 

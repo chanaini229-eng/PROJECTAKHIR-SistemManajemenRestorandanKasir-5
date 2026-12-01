@@ -43,9 +43,13 @@ class OrderController extends Controller
         $validated = $request->validate([
             'customer_name' => 'required|string|max:255',
             'customer_phone' => 'required|string|max:20',
-            'customer_address' => 'required|string|max:500',
+            'customer_address' => 'required|integer|min:1',
             'payment_method' => 'required|in:qris,transfer_bank,tunai',
             'notes' => 'nullable|string|max:1000',
+        ], [
+            'customer_address.required' => 'Nomor meja wajib diisi.',
+            'customer_address.integer'  => 'Nomor meja harus berupa angka.',
+            'customer_address.min'      => 'Nomor meja minimal angka 1 dan tidak boleh minus.',
         ]);
 
         $subtotal = 0;
@@ -77,7 +81,7 @@ class OrderController extends Controller
                     'user_id' => Auth::id(),
                     'customer_name' => $validated['customer_name'],
                     'customer_phone' => $validated['customer_phone'],
-                    'customer_address' => $validated['customer_address'],
+                    'customer_address' => (string) $validated['customer_address'],
                     'notes' => $validated['notes'] ?? null,
                     'subtotal' => $subtotal,
                     'delivery_fee' => $deliveryFee,
@@ -111,7 +115,7 @@ class OrderController extends Controller
         unset($tracker['user_' . auth()->id()], $tracker['guest_' . session()->getId()]);
         \Illuminate\Support\Facades\Cache::store('database')->put('global_active_carts', $tracker, now()->addDays(7));
 
-        return redirect()->route('order.receipt', $order->id)->with('success', 'Pesanan Anda berhasil dibuat! Berikut adalah struk transaksi Anda.');
+        return redirect()->route('order.receipt', $order->id);
     }
 
     public function receipt(Order $order)

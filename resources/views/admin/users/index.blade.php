@@ -12,18 +12,31 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <form action="{{ route('admin.users.index') }}" method="GET" class="flex items-center gap-2">
+            <form onsubmit="event.preventDefault(); filterUsers();" class="flex items-center gap-2">
                 <div class="relative">
                     <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama atau email..." class="pl-9 pr-4 py-2.5 w-56 sm:w-64 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]">
+                    <input 
+                        type="text" 
+                        id="searchUserInput"
+                        value="{{ request('cari') }}" 
+                        oninput="filterUsers()"
+                        placeholder="Cari nama, email, atau role..." 
+                        class="pl-9 pr-4 py-2.5 w-56 sm:w-64 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]"
+                    >
                 </div>
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Cari</button>
-                @if(request('cari'))
-                    <a href="{{ route('admin.users.index') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition" title="Reset Pencarian">Reset</a>
-                @endif
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">Cari</button>
+                <button 
+                    type="button" 
+                    id="resetUserSearchBtn" 
+                    onclick="resetUserSearch()" 
+                    class="{{ request('cari') ? '' : 'hidden' }} px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition cursor-pointer" 
+                    title="Reset Pencarian"
+                >
+                    Reset
+                </button>
             </form>
 
-            <button type="button" onclick="openAddUserModal()" class="btn-brand px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <button type="button" onclick="openAddUserModal()" class="btn-brand px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer">
                 <i class="fa-solid fa-user-plus"></i>
                 <span>Tambah Pengguna</span>
             </button>
@@ -67,8 +80,9 @@
                     @php
                         $sessionInfo = $activeSessions->get($u->id);
                         $isOnline = $sessionInfo && (\Carbon\Carbon::createFromTimestamp($sessionInfo->last_activity)->diffInMinutes(now()) <= 15);
+                        $userSearchIndex = strtolower($u->name . ' ' . $u->email . ' ' . ($u->phone ?? '') . ' ' . $u->role);
                     @endphp
-                    <tr class="hover:bg-slate-50/70">
+                    <tr data-user-search="{{ $userSearchIndex }}" class="user-row hover:bg-slate-50/70">
                         <td class="py-4 px-5">
                             <div class="flex items-center gap-3">
                                 <div class="w-9 h-9 rounded-full bg-orange-50 text-[#e8503a] flex items-center justify-center font-extrabold text-xs">
@@ -127,7 +141,7 @@
                                         <option value="pelanggan" {{ $u->role === 'pelanggan' ? 'selected' : '' }}>Pelanggan</option>
                                         <option value="kasir" {{ $u->role === 'kasir' ? 'selected' : '' }}>Kasir</option>
                                     </select>
-                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#e8503a] text-white text-xs font-bold transition">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#e8503a] text-white text-xs font-bold transition cursor-pointer">
                                         Simpan
                                     </button>
                                 </form>
@@ -139,6 +153,11 @@
                         <td colspan="5" class="py-10 text-center text-slate-400">Tidak ada pengguna yang sesuai.</td>
                     </tr>
                 @endforelse
+
+                <!-- State Kosong saat Hasil Live Search Tidak Ditemukan -->
+                <tr id="emptyUserSearch" class="hidden">
+                    <td colspan="5" class="py-10 text-center text-slate-400">Tidak ada pengguna yang ditemukan.</td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -159,7 +178,7 @@
                     <p class="text-[11px] text-slate-400">Pilih role dan lengkapi data akun pengguna baru</p>
                 </div>
             </div>
-            <button type="button" onclick="closeAddUserModal()" class="text-slate-400 hover:text-slate-600">
+            <button type="button" onclick="closeAddUserModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
@@ -221,10 +240,10 @@
             </div>
 
             <div class="pt-3 flex justify-end gap-2">
-                <button type="button" onclick="closeAddUserModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
+                <button type="button" onclick="closeAddUserModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="btn-brand px-5 py-2.5 rounded-xl text-xs font-bold">
+                <button type="submit" class="btn-brand px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
                     Simpan Pengguna
                 </button>
             </div>
@@ -233,6 +252,55 @@
 </div>
 
 <script>
+    function filterUsers() {
+        const searchInput = document.getElementById('searchUserInput');
+        const resetBtn = document.getElementById('resetUserSearchBtn');
+        const emptyRow = document.getElementById('emptyUserSearch');
+        const rows = document.querySelectorAll('.user-row');
+
+        const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            const text = row.dataset.userSearch || '';
+            if (text.includes(keyword)) {
+                row.classList.remove('hidden');
+                visibleCount++;
+            } else {
+                row.classList.add('hidden');
+            }
+        });
+
+        if (resetBtn) {
+            if (keyword !== '') {
+                resetBtn.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+            }
+        }
+
+        if (emptyRow && rows.length > 0) {
+            if (visibleCount === 0) {
+                emptyRow.classList.remove('hidden');
+            } else {
+                emptyRow.classList.add('hidden');
+            }
+        }
+    }
+
+    function resetUserSearch() {
+        const searchInput = document.getElementById('searchUserInput');
+        if (searchInput) searchInput.value = '';
+        filterUsers();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('cari')) {
+            filterUsers();
+        }
+    });
+
     function openAddUserModal() {
         const modal = document.getElementById('addUserModal');
         modal.classList.remove('hidden');

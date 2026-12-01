@@ -16,7 +16,6 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->decimal('price', 12, 2);
             $table->string('image')->nullable();
-            $table->decimal('rating', 2, 1)->default(4.8);
             $table->unsignedInteger('reviews_count')->default(100);
             $table->boolean('is_popular')->default(false);
             $table->boolean('is_available')->default(true);

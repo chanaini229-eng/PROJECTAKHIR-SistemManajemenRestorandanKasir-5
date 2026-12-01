@@ -18,6 +18,22 @@
         <p class="text-xs sm:text-sm text-slate-500 mt-1">Lengkapi data pengiriman dan pilih metode pembayaran</p>
     </div>
 
+    @if(session('error'))
+        <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm">
+            <ul class="list-disc list-inside space-y-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form action="{{ route('order.store') }}" method="POST">
         @csrf
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -60,14 +76,25 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Meja <span class="text-rose-500">*</span></label>
-                        <textarea 
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">
+                            Nomor Meja <span class="text-rose-500">*</span>
+                        </label>
+                        <input 
+                            type="number" 
                             name="customer_address" 
-                            rows="2" 
-                            required 
-                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 font-medium"
-                            placeholder="Nomor Meja"
-                        >{{ old('customer_address', $user->address ?? 'Jl. Mawar Indah Blok B3 No. 14, Jakarta') }}</textarea>
+                            min="1" 
+                            step="1"
+                            inputmode="numeric"
+                            required
+                            value="{{ old('customer_address') }}"
+                            placeholder="Contoh: 5"
+                            onkeydown="if(['-', '+', 'e', 'E', '.', ','].includes(event.key)) event.preventDefault();"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, ''); if (this.value !== '' && parseInt(this.value) < 1) this.value = '';"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                        >
+                        @error('customer_address')
+                            <p class="text-xs text-rose-500 mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
@@ -77,7 +104,7 @@
                             name="notes" 
                             value="{{ old('notes') }}" 
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-                            placeholder="Contoh: Sambal dipisah, sendok plastik 2 pcs, tidak pakai seledri"
+                            placeholder="Contoh: Sambal dipisah, sendok plastik 2 pcs, dll."
                         >
                     </div>
                 </div>
@@ -123,8 +150,8 @@
                             <div class="flex items-center gap-3">
                                 <input type="radio" name="payment_method" value="tunai" class="w-4 h-4 text-[#e8503a] focus:ring-[#e8503a]">
                                 <div>
-                                    <p class="text-xs sm:text-sm font-bold text-slate-800">Bayar Tunai di Kasir / COD</p>
-                                    <p class="text-[11px] text-slate-500">Bayar saat pesanan diterima</p>
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800">Bayar Tunai di Kasir</p>
+                                    <p class="text-[11px] text-slate-500">Bayar saat setelah memesan menu</p>
                                 </div>
                             </div>
                             <i class="fa-solid fa-money-bill-wave text-slate-400 text-sm"></i>
@@ -163,7 +190,7 @@
                         <span class="font-bold text-slate-800">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span>Biaya Admin</span>
+                        <span>Biaya Layanan</span>
                         <span class="font-bold text-slate-800">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-100">
