@@ -41,7 +41,7 @@
                         $inCartQty = $cart[$menu->id]['quantity'] ?? 0;
                         $currentStock = (int) ($menu->stock ?? 0);
                         $isOutOfStock = $currentStock <= 0 || $inCartQty >= $currentStock;
-                        $posMenuSearchIndex = strtolower($menu->name . ' ' . ($menu->category->name ?? ''));
+                        $posMenuSearchIndex = mb_strtolower($menu->name);
                     @endphp
                     <div 
                         data-pos-menu-search="{{ $posMenuSearchIndex }}"
@@ -211,12 +211,12 @@
         const emptyState = document.getElementById('emptyPosMenuSearch');
         const cards = document.querySelectorAll('.pos-menu-card');
 
-        const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        const keyword = window.normalizeMenuKeyword(searchInput ? searchInput.value : '');
         let visibleCount = 0;
 
         cards.forEach(card => {
             const text = card.dataset.posMenuSearch || '';
-            if (text.includes(keyword)) {
+            if (window.matchesMenuName(text, keyword)) {
                 card.classList.remove('hidden');
                 visibleCount++;
             } else {

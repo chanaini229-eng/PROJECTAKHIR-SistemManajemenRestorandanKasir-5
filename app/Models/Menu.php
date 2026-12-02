@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -28,6 +29,38 @@ class Menu extends Model
         'is_popular' => 'boolean',
         'is_available' => 'boolean',
     ];
+
+    /**
+     * Filter menu by word-prefix matching on the menu name so typed letters
+     * match menu names (or words within them) instead of random substrings in descriptions.
+     */
+    public function scopeSearchByName(Builder $query, ?string $keyword, bool $prioritizeStart = true): Builder
+    {
+        $normalized = trim((string) preg_replace('/\s+/', ' ', mb_strtolower((string) $keyword)));
+        if ($normalized === '') {
+            return $query;
+        }
+
+        // Strip SQL LIKE wildcards so literal characters don't accidentally match everything.
+        $escaped = str_replace(['\\', '%', '_'], '', $normalized);
+        if ($escaped === '') {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $startsWith = $escaped . '%';
+        $wordStartsWith = '% ' . $escaped . '%';
+
+        $query->where(function (Builder $q) use ($startsWith, $wordStartsWith) {
+            $q->whereRaw('LOWER(name) LIKE ?', [$startsWith])
+              ->orWhereRaw('LOWER(name) LIKE ?', [$wordStartsWith]);
+        });
+
+        if ($prioritizeStart) {
+            $query->orderByRaw('CASE WHEN LOWER(name) LIKE ? THEN 0 ELSE 1 END', [$startsWith]);
+        }
+
+        return $query;
+    }
 
     public function category()
     {

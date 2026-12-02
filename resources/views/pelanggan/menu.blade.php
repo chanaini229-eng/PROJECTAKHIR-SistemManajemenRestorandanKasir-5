@@ -29,15 +29,17 @@
 
     <!-- Filter & Search Bar -->
     <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm mb-8">
-        <form action="{{ route('menu.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <form id="pelangganMenuFilterForm" action="{{ route('menu.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             
             <!-- Search Keyword -->
             <div class="md:col-span-5 relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                 <input 
                     type="text" 
+                    id="pelangganMenuSearchInput"
                     name="cari" 
                     value="{{ request('cari') }}" 
+                    autocomplete="off"
                     placeholder="Cari nama makanan atau minuman..." 
                     class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 >
@@ -81,7 +83,8 @@
         </form>
     </div>
 
-    <!-- Menus Grid -->
+    <!-- Menus Grid & Pagination -->
+    <div id="pelangganMenusContainer">
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-5">
         @forelse($menus as $menu)
             @php $stock = $menu->stock ?? 0; @endphp
@@ -165,6 +168,15 @@
     <div class="mt-10">
         {{ $menus->links() }}
     </div>
+    </div>
 
 </div>
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        window.attachLiveFetchSearch('pelangganMenuFilterForm', 'pelangganMenuSearchInput', 'pelangganMenusContainer');
+    });
+</script>
+@endpush
 @endsection

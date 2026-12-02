@@ -15,10 +15,7 @@ class KasirMenuController extends Controller
         $categories = Category::withCount('menus')->get();
 
         $menus = Menu::with('category')
-            ->when($request->filled('cari'), function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->cari . '%')
-                  ->orWhere('description', 'like', '%' . $request->cari . '%');
-            })
+            ->searchByName($request->input('cari'))
             ->when($request->filled('kategori') && $request->kategori !== 'semua', function ($q) use ($request) {
                 $q->whereHas('category', fn ($c) => $c->where('slug', $request->kategori));
             })

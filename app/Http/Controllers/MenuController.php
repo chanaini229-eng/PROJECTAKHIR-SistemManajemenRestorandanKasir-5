@@ -16,15 +16,9 @@ class MenuController extends Controller
 
         $categories = Category::withCount('menus')->get();
         $query = Menu::with('category');
+        $prioritizeStart = !in_array($request->urutan, ['termurah', 'termahal'], true);
 
-        $keyword = trim((string) $request->input('cari'));
-        if ($keyword !== '') {
-            $lowerKeyword = '%' . mb_strtolower($keyword) . '%';
-            $query->where(function ($q) use ($lowerKeyword) {
-                $q->whereRaw('LOWER(name) LIKE ?', [$lowerKeyword])
-                  ->orWhereRaw('LOWER(description) LIKE ?', [$lowerKeyword]);
-            });
-        }
+        $query->searchByName($request->input('cari'), $prioritizeStart);
 
         if ($request->filled('kategori') && $request->kategori !== 'semua') {
             $query->whereHas('category', function ($q) use ($request) {

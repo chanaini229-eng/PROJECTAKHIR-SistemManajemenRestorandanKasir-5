@@ -26,12 +26,7 @@ class AdminMenuController extends Controller
     public function index(Request $request)
     {
         $categories = Category::withCount('menus')->get();
-        $query = Menu::with('category')->latest();
-
-        if ($request->filled('cari')) {
-            $search = strtolower(trim($request->cari));
-            $query->whereRaw('LOWER(name) LIKE ?', ['%' . $search . '%']);
-        }
+        $query = Menu::with('category')->searchByName($request->input('cari'))->latest();
 
         if ($request->filled('kategori') && $request->kategori !== 'semua') {
             $query->whereHas('category', fn($q) => $q->where('slug', $request->kategori));

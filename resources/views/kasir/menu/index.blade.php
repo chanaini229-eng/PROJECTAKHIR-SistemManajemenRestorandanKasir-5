@@ -14,9 +14,9 @@
     </div>
 
     <!-- Filter -->
-    <form method="GET" action="{{ route('kasir.menu.index') }}" class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm mb-6 grid grid-cols-1 md:grid-cols-12 gap-3">
+    <form id="kasirMenuFilterForm" method="GET" action="{{ route('kasir.menu.index') }}" class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm mb-6 grid grid-cols-1 md:grid-cols-12 gap-3">
         <div class="md:col-span-6">
-            <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama menu..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm">
+            <input type="text" id="kasirMenuSearchInput" name="cari" value="{{ request('cari') }}" autocomplete="off" placeholder="Cari nama menu..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm">
         </div>
         <div class="md:col-span-4">
             <select name="kategori" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm">
@@ -32,6 +32,7 @@
     </form>
 
     <!-- Grid Menu -->
+    <div id="kasirMenusContainer">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         @foreach($menus as $menu)
             <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col">
@@ -68,5 +69,14 @@
     </div>
 
     <div class="mt-8">{{ $menus->links() }}</div>
+    </div>
 </div>
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        window.attachLiveFetchSearch('kasirMenuFilterForm', 'kasirMenuSearchInput', 'kasirMenusContainer');
+    });
+</script>
+@endpush
 @endsection

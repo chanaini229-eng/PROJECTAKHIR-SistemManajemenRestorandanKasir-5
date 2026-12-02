@@ -120,7 +120,7 @@
                     $isInCart = in_array((int) $menu->id, $inCartMenuIds ?? [], true);
                     $stock = $menu->stock ?? 0;
                     $catSlug = $menu->category->slug ?? 'umum';
-                    $searchIndex = strtolower($menu->name . ' ' . ($menu->description ?? '') . ' ' . ($menu->category->name ?? ''));
+                    $searchIndex = mb_strtolower($menu->name);
                 @endphp
                 <div 
                     data-menu-search="{{ $searchIndex }}"
@@ -495,13 +495,13 @@
         const emptyState = document.getElementById('emptyMenuSearch');
         const cards = document.querySelectorAll('.menu-card');
 
-        const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        const keyword = window.normalizeMenuKeyword(searchInput ? searchInput.value : '');
         let visibleCount = 0;
 
         cards.forEach(card => {
             const text = card.dataset.menuSearch || '';
             const cat = card.dataset.menuCategory || '';
-            const matchText = text.includes(keyword);
+            const matchText = window.matchesMenuName(text, keyword);
             const matchCat = activeMenuCategory === 'semua' || cat === activeMenuCategory;
 
             if (matchText && matchCat) {

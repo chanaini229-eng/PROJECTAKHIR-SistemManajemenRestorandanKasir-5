@@ -22,19 +22,32 @@
                         Resep terbaik dari hati.
                     </p>
 
-                    <form action="{{ route('home') }}" method="GET" class="pt-2 max-w-xl">
+                    <form id="dashboardSearchForm" action="{{ route('home') }}" method="GET" onsubmit="event.preventDefault(); filterDashboardMenus(true);" class="pt-2 max-w-xl">
+                        <input type="hidden" name="kategori" id="heroCategoryInput" value="{{ (!empty($selectedCategory) && $selectedCategory !== 'semua') ? $selectedCategory : '' }}">
                         <div class="relative flex items-center bg-white rounded-full p-1.5 shadow-2xl border border-slate-100">
                             <div class="pl-4 text-slate-400">
                                 <i class="fa-solid fa-magnifying-glass text-sm"></i>
                             </div>
                             <input 
                                 type="text" 
+                                id="heroSearchInput"
                                 name="cari" 
                                 value="{{ request('cari') }}" 
-                                placeholder="Cari makanan, minuman, atau kategori..." 
-                                class="w-full pl-3 pr-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 bg-transparent focus:outline-none rounded-full"
+                                oninput="filterDashboardMenus(false)"
+                                autocomplete="off"
+                                placeholder="Cari nama makanan atau minuman..." 
+                                class="w-full pl-3 pr-2 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 bg-transparent focus:outline-none rounded-full"
                             >
-                            <button type="submit" class="btn-brand px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold tracking-wide flex-shrink-0">
+                            <button 
+                                type="button" 
+                                id="clearHeroSearchBtn" 
+                                onclick="clearDashboardSearch()" 
+                                title="Hapus pencarian"
+                                class="{{ request('cari') ? '' : 'hidden' }} mr-1.5 w-7 h-7 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition flex-shrink-0 cursor-pointer"
+                            >
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                            <button type="submit" class="btn-brand px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold tracking-wide flex-shrink-0 cursor-pointer">
                                 Cari
                             </button>
                         </div>
@@ -68,18 +81,27 @@
         </div>
     </section>
 
+    @php
+        $activeCat = ($selectedCategory && $selectedCategory !== 'semua') ? $selectedCategory : 'semua';
+        $trimmedSearch = trim((string) preg_replace('/\s+/', ' ', mb_strtolower((string) ($search ?? ''))));
+        $isFiltering = ($activeCat !== 'semua') || ($trimmedSearch !== '');
+        $initialMatchCount = 0;
+    @endphp
+
     <!-- CATEGORY FILTER PILLS -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20">
         <div class="bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xl border border-slate-100/80">
             <div class="flex items-center gap-3 overflow-x-auto pb-1 scrollbar-none justify-start md:justify-center">
                 
                 <!-- Pill: Semua -->
-                @php $isAllActive = empty($selectedCategory) || $selectedCategory === 'semua'; @endphp
+                @php $isAllActive = $activeCat === 'semua'; @endphp
                 <a 
                     href="{{ route('home', ['cari' => request('cari')]) }}" 
-                    class="flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center transition-all {{ $isAllActive ? 'bg-[#e8503a] border-[#e8503a] text-white shadow-md shadow-orange-500/25' : 'bg-white border-slate-200 text-slate-700 hover:border-orange-300' }}"
+                    data-cat-pill="semua"
+                    onclick="event.preventDefault(); selectDashboardCategory('semua');"
+                    class="dashboard-cat-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center transition-all cursor-pointer {{ $isAllActive ? 'bg-[#e8503a] border-[#e8503a] text-white shadow-md shadow-orange-500/25' : 'bg-white border-slate-200 text-slate-700 hover:border-orange-300' }}"
                 >
-                    <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $isAllActive ? 'bg-white/20 text-white' : 'text-[#e8503a] bg-orange-50' }}">
+                    <div class="dashboard-cat-icon w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $isAllActive ? 'bg-white/20 text-white' : 'text-[#e8503a] bg-orange-50' }}">
                         <i class="fa-solid fa-border-all"></i>
                     </div>
                     <span class="text-xs font-bold">Semua</span>
@@ -87,7 +109,7 @@
 
                 @foreach($categories as $cat)
                     @php
-                        $isCatActive = $selectedCategory === $cat->slug;
+                        $isCatActive = $activeCat === $cat->slug;
                         $rawIcon = trim($cat->icon ?? '');
                         $iconClass = $rawIcon
                             ? (str_starts_with($rawIcon, 'fa-') && !str_contains($rawIcon, ' ') ? 'fa-solid ' . $rawIcon : $rawIcon)
@@ -95,9 +117,12 @@
                     @endphp
                     <a 
                         href="{{ route('home', ['kategori' => $cat->slug, 'cari' => request('cari')]) }}" 
-                        class="flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center transition-all {{ $isCatActive ? 'bg-[#e8503a] border-[#e8503a] text-white shadow-md shadow-orange-500/25' : 'bg-white border-slate-200 text-slate-700 hover:border-orange-300' }}"
+                        data-cat-pill="{{ $cat->slug }}"
+                        data-cat-label="{{ $cat->name }}"
+                        onclick="event.preventDefault(); selectDashboardCategory('{{ $cat->slug }}');"
+                        class="dashboard-cat-pill flex flex-col items-center justify-center min-w-[76px] sm:min-w-[88px] py-2.5 px-3 rounded-2xl border text-center transition-all cursor-pointer {{ $isCatActive ? 'bg-[#e8503a] border-[#e8503a] text-white shadow-md shadow-orange-500/25' : 'bg-white border-slate-200 text-slate-700 hover:border-orange-300' }}"
                     >
-                        <div class="w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $isCatActive ? 'bg-white/20 text-white' : 'text-[#e8503a] bg-orange-50' }}">
+                        <div class="dashboard-cat-icon w-9 h-9 rounded-xl flex items-center justify-center mb-1 text-base {{ $isCatActive ? 'bg-white/20 text-white' : 'text-[#e8503a] bg-orange-50' }}">
                             <i class="{{ $iconClass }}"></i>
                         </div>
                         <span class="text-xs font-bold">{{ $cat->name }}</span>
@@ -108,8 +133,8 @@
         </div>
     </section>
 
-    <!-- SECTION: MENU POPULER -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+    <!-- SECTION: MENU POPULER (Sembunyi saat user sedang mencari / filter kategori) -->
+    <section id="popularMenusSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 {{ $isFiltering ? 'hidden' : '' }}">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Menu Populer</h2>
@@ -180,26 +205,41 @@
         </div>
     </section>
 
-    <!-- SECTION: DAFTAR MENU FILTERED -->
-    @if(request('kategori') || request('cari'))
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+    <!-- SECTION: DAFTAR MENU FILTERED (Live Search & Filter Kategori) -->
+    <section id="searchResultsSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 {{ $isFiltering ? '' : 'hidden' }}">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                     Hasil Pencarian: 
-                    <span class="text-[#e8503a]">
-                        {{ request('cari') ? '"' . request('cari') . '"' : (ucfirst(request('kategori')) ?? 'Semua') }}
+                    <span id="searchHeadingTerm" class="text-[#e8503a]">
+                        {{ $trimmedSearch !== '' ? '"' . $search . '"' : (ucfirst($activeCat)) }}
                     </span>
                 </h2>
-                <p class="text-xs text-slate-500 mt-0.5">Ditemukan {{ $allMenus->count() }} menu pilihan</p>
+                <p id="searchResultCountText" class="text-xs text-slate-500 mt-0.5">Ditemukan {{ $allMenus->count() }} menu pilihan</p>
             </div>
-            <a href="{{ route('home') }}" class="text-xs font-semibold text-slate-500 hover:text-[#e8503a]">Reset Filter</a>
+            <button type="button" onclick="resetDashboardFilters()" class="text-xs font-semibold text-slate-500 hover:text-[#e8503a] cursor-pointer">
+                Reset Filter
+            </button>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-            @forelse($allMenus as $menu)
-                @php $stock = $menu->stock ?? 0; @endphp
-                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group">
+        <div id="searchResultsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+            @foreach($allMenus as $menu)
+                @php
+                    $stock = $menu->stock ?? 0;
+                    $lowerName = mb_strtolower($menu->name);
+                    $catSlug = $menu->category->slug ?? '';
+                    $catMatches = $activeCat === 'semua' || $catSlug === $activeCat;
+                    $nameMatches = $trimmedSearch === '' || str_starts_with($lowerName, $trimmedSearch) || str_contains($lowerName, ' ' . $trimmedSearch);
+                    $isCardMatch = $catMatches && $nameMatches;
+                    if ($isCardMatch) {
+                        $initialMatchCount++;
+                    }
+                @endphp
+                <div 
+                    data-menu-name="{{ $lowerName }}"
+                    data-menu-category="{{ $catSlug }}"
+                    class="dashboard-menu-card bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group {{ $isCardMatch ? '' : 'hidden' }}"
+                >
                     <div class="relative h-36 sm:h-40 overflow-hidden bg-slate-100">
                         <img src="{{ $menu->image }}" alt="{{ $menu->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform {{ $stock <= 0 ? 'grayscale opacity-70' : '' }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80';">
                         <span class="absolute top-2 left-2 bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">
@@ -211,7 +251,7 @@
                     </div>
                     <div class="p-3.5 flex flex-col flex-grow justify-between space-y-2.5">
                         <div>
-                            <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-1">{{ $menu->name }}</h3>
+                            <h3 class="text-xs sm:text-sm font-bold text-slate-800 line-clamp-1" title="{{ $menu->name }}">{{ $menu->name }}</h3>
                             <p class="text-sm font-extrabold text-[#e8503a] mt-1">{{ $menu->formatted_price }}</p>
                         </div>
                         @if($stock > 0)
@@ -235,16 +275,15 @@
                         @endif
                     </div>
                 </div>
-            @empty
-                <div class="col-span-full py-12 text-center bg-white rounded-2xl border border-slate-200">
-                    <i class="fa-solid fa-utensils text-4xl text-slate-300 mb-3"></i>
-                    <p class="text-sm font-bold text-slate-700">Menu tidak ditemukan</p>
-                    <p class="text-xs text-slate-400 mt-1">Coba gunakan kata kunci lain atau pilih kategori berbeda.</p>
-                </div>
-            @endforelse
+            @endforeach
+
+            <div id="emptyDashboardSearch" class="col-span-full py-12 text-center bg-white rounded-2xl border border-slate-200 {{ ($isFiltering && $initialMatchCount === 0) ? '' : 'hidden' }}">
+                <i class="fa-solid fa-utensils text-4xl text-slate-300 mb-3"></i>
+                <p class="text-sm font-bold text-slate-700">Menu tidak ditemukan</p>
+                <p class="text-xs text-slate-400 mt-1">Coba gunakan kata kunci lain atau pilih kategori berbeda.</p>
+            </div>
         </div>
     </section>
-    @endif
 
     <!-- SECTION: 4 FEATURES VALUE PROPOSITION -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
@@ -333,4 +372,140 @@
         </div>
     </section>
 
+@push('scripts')
+<script>
+    let activeDashboardCategory = @json($activeCat);
+
+    function selectDashboardCategory(slug) {
+        activeDashboardCategory = slug || 'semua';
+
+        const hiddenCat = document.getElementById('heroCategoryInput');
+        if (hiddenCat) {
+            hiddenCat.value = activeDashboardCategory === 'semua' ? '' : activeDashboardCategory;
+        }
+
+        document.querySelectorAll('.dashboard-cat-pill').forEach(pill => {
+            const isSelected = pill.dataset.catPill === activeDashboardCategory;
+            const iconBox = pill.querySelector('.dashboard-cat-icon');
+
+            pill.classList.toggle('bg-[#e8503a]', isSelected);
+            pill.classList.toggle('border-[#e8503a]', isSelected);
+            pill.classList.toggle('text-white', isSelected);
+            pill.classList.toggle('shadow-md', isSelected);
+            pill.classList.toggle('shadow-orange-500/25', isSelected);
+
+            pill.classList.toggle('bg-white', !isSelected);
+            pill.classList.toggle('border-slate-200', !isSelected);
+            pill.classList.toggle('text-slate-700', !isSelected);
+            pill.classList.toggle('hover:border-orange-300', !isSelected);
+
+            if (iconBox) {
+                iconBox.classList.toggle('bg-white/20', isSelected);
+                iconBox.classList.toggle('text-white', isSelected);
+                iconBox.classList.toggle('text-[#e8503a]', !isSelected);
+                iconBox.classList.toggle('bg-orange-50', !isSelected);
+            }
+        });
+
+        filterDashboardMenus(false);
+    }
+
+    function filterDashboardMenus(scrollToResults = false) {
+        const input = document.getElementById('heroSearchInput');
+        const clearBtn = document.getElementById('clearHeroSearchBtn');
+        const popularSection = document.getElementById('popularMenusSection');
+        const resultsSection = document.getElementById('searchResultsSection');
+        const grid = document.getElementById('searchResultsGrid');
+        const headingTerm = document.getElementById('searchHeadingTerm');
+        const countText = document.getElementById('searchResultCountText');
+        const emptyState = document.getElementById('emptyDashboardSearch');
+
+        const rawValue = input ? input.value : '';
+        const keyword = window.normalizeMenuKeyword(rawValue);
+        const isFiltering = keyword !== '' || activeDashboardCategory !== 'semua';
+
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', rawValue.trim() === '');
+        }
+
+        if (popularSection) {
+            popularSection.classList.toggle('hidden', isFiltering);
+        }
+        if (resultsSection) {
+            resultsSection.classList.toggle('hidden', !isFiltering);
+        }
+
+        if (grid) {
+            const cards = Array.from(grid.querySelectorAll('.dashboard-menu-card'));
+            const matched = [];
+
+            cards.forEach(card => {
+                const name = card.dataset.menuName || '';
+                const cat = card.dataset.menuCategory || '';
+                const catOk = activeDashboardCategory === 'semua' || cat === activeDashboardCategory;
+                const nameOk = window.matchesMenuName(name, keyword);
+
+                if (catOk && nameOk) {
+                    card.classList.remove('hidden');
+                    const rank = keyword && name.startsWith(keyword) ? 0 : 1;
+                    matched.push({ card, rank, name });
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            // Prioritize menus starting with the typed letters before secondary-word matches
+            matched.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+            matched.forEach(item => grid.insertBefore(item.card, emptyState));
+
+            if (countText) {
+                countText.textContent = 'Ditemukan ' + matched.length + ' menu pilihan';
+            }
+            if (emptyState) {
+                emptyState.classList.toggle('hidden', !isFiltering || matched.length > 0);
+            }
+        }
+
+        if (headingTerm) {
+            if (rawValue.trim() !== '') {
+                headingTerm.textContent = '"' + rawValue.trim() + '"';
+            } else {
+                const activePill = document.querySelector(`.dashboard-cat-pill[data-cat-pill="${activeDashboardCategory}"]`);
+                headingTerm.textContent = activePill?.dataset.catLabel || activeDashboardCategory;
+            }
+        }
+
+        const params = new URLSearchParams();
+        if (activeDashboardCategory !== 'semua') params.set('kategori', activeDashboardCategory);
+        if (rawValue.trim() !== '') params.set('cari', rawValue.trim());
+        const nextUrl = "{{ route('home') }}" + (params.toString() ? '?' + params.toString() : '');
+        history.replaceState(null, '', nextUrl);
+
+        if (scrollToResults && resultsSection && !resultsSection.classList.contains('hidden')) {
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function clearDashboardSearch() {
+        const input = document.getElementById('heroSearchInput');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
+        filterDashboardMenus(false);
+    }
+
+    function resetDashboardFilters() {
+        const input = document.getElementById('heroSearchInput');
+        if (input) input.value = '';
+        selectDashboardCategory('semua');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.normalizeMenuKeyword(document.getElementById('heroSearchInput')?.value || '') !== '' || activeDashboardCategory !== 'semua') {
+            filterDashboardMenus(false);
+        }
+    });
+</script>
+@endpush
 @endsection

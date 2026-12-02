@@ -440,6 +440,74 @@
         })();
     </script>
 
+    <!-- Shared Menu Search Helpers -->
+    <script>
+        window.normalizeMenuKeyword = function (value) {
+            return (value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        };
+
+        window.matchesMenuName = function (menuName, keyword) {
+            const q = window.normalizeMenuKeyword(keyword);
+            if (!q) return true;
+            const name = window.normalizeMenuKeyword(menuName);
+            return name.startsWith(q) || name.includes(' ' + q);
+        };
+
+        window.attachLiveFetchSearch = function (formId, inputId, containerId, delayMs = 180) {
+            const form = document.getElementById(formId);
+            const input = document.getElementById(inputId);
+            if (!form || !input) return;
+
+            let timer = null;
+            let controller = null;
+
+            const performFetch = () => {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+
+                if (controller) controller.abort();
+                controller = new AbortController();
+
+                const params = new URLSearchParams(new FormData(form));
+                const url = form.action + (params.toString() ? '?' + params.toString() : '');
+
+                fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: controller.signal,
+                })
+                .then(res => res.text())
+                .then(html => {
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const fresh = doc.getElementById(containerId);
+                    if (fresh) {
+                        container.innerHTML = fresh.innerHTML;
+                    }
+                    history.replaceState(null, '', url);
+                })
+                .catch(err => {
+                    if (err.name !== 'AbortError') {
+                        console.error(err);
+                    }
+                });
+            };
+
+            input.addEventListener('input', () => {
+                clearTimeout(timer);
+                timer = setTimeout(performFetch, delayMs);
+            });
+
+            form.querySelectorAll('select').forEach(sel => {
+                sel.addEventListener('change', performFetch);
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                clearTimeout(timer);
+                performFetch();
+            });
+        };
+    </script>
+
     @stack('scripts')
 </body>
 </html>

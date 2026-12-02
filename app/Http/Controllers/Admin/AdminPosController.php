@@ -16,11 +16,8 @@ class AdminPosController extends Controller
     public function index(Request $request)
     {
         $categories = Category::all();
-        $query = Menu::with('category');
+        $query = Menu::with('category')->searchByName($request->input('cari'));
 
-        if ($request->filled('cari')) {
-            $query->where('name', 'like', '%' . $request->cari . '%');
-        }
         if ($request->filled('kategori') && $request->kategori !== 'semua') {
             $query->whereHas('category', fn ($q) => $q->where('slug', $request->kategori));
         }
