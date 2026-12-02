@@ -63,12 +63,11 @@
                             >
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp / HP <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp / HP <span class="text-slate-400 font-normal">(Opsional)</span></label>
                             <input 
                                 type="text" 
                                 name="customer_phone" 
-                                required 
-                                value="{{ old('customer_phone', $user->phone ?? '081234567890') }}" 
+                                value="{{ old('customer_phone', $user->phone ?? '') }}" 
                                 class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 font-medium"
                                 placeholder="Contoh: 081234567890"
                             >

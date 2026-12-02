@@ -30,7 +30,7 @@
             </div>
             <div>
                 <span class="text-slate-400 block text-[10px] uppercase">Pelanggan</span>
-                <span class="font-bold text-slate-900">{{ $order->customer_name }} ({{ $order->customer_phone }})</span>
+                <span class="font-bold text-slate-900">{{ $order->customer_name }}@if(!empty($order->customer_phone) && $order->customer_phone !== '-') ({{ $order->customer_phone }})@endif</span>
             </div>
             <div class="text-right">
                 <span class="text-slate-400 block text-[10px] uppercase">Kasir Bertugas</span>

@@ -73,7 +73,7 @@
                             <td class="py-4 px-4 align-middle">
                                 <p class="font-bold text-slate-800 whitespace-nowrap">
                                     {{ $order->customer_name }}
-                                    @if($order->customer_phone)
+                                    @if(!empty($order->customer_phone) && $order->customer_phone !== '-')
                                         <span class="font-normal text-slate-400">({{ $order->customer_phone }})</span>
                                     @endif
                                 </p>

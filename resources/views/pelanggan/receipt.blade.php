@@ -123,7 +123,9 @@
             <div>
                 <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Pelanggan</span>
                 <span class="font-bold text-slate-900">{{ $order->customer_name }}</span>
-                <span class="text-slate-500 block text-[11px]">{{ $order->customer_phone }}</span>
+                @if(!empty($order->customer_phone) && $order->customer_phone !== '-')
+                    <span class="text-slate-500 block text-[11px]">{{ $order->customer_phone }}</span>
+                @endif
             </div>
             <div class="text-right">
                 <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Metode Bayar</span>

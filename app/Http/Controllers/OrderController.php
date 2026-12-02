@@ -43,7 +43,7 @@ class OrderController extends Controller
 
         $validated = $request->validate([
             'customer_name'    => 'required|string|max:255',
-            'customer_phone'   => 'required|string|max:20',
+            'customer_phone'   => 'nullable|string|max:20',
             'customer_address' => 'required|integer|min:1',
             'payment_method'   => 'required|in:qris,transfer_bank,tunai',
             'notes'            => 'nullable|string|max:1000',
@@ -52,6 +52,9 @@ class OrderController extends Controller
             'customer_address.integer'  => 'Nomor meja harus berupa angka.',
             'customer_address.min'      => 'Nomor meja minimal angka 1 dan tidak boleh minus.',
         ]);
+
+        $customerPhone = trim((string) ($validated['customer_phone'] ?? ''));
+        $validated['customer_phone'] = $customerPhone !== '' ? $customerPhone : '-';
 
         $subtotal = 0;
         foreach ($cart as $item) {
