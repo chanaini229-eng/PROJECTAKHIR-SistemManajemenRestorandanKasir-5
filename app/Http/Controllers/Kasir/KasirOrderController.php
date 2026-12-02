@@ -15,8 +15,11 @@ class KasirOrderController extends Controller
         $orders = Order::with(['user', 'items'])
             ->when($request->filled('status'), fn ($q) => $q->where('order_status', $request->status))
             ->when($request->filled('cari'), function ($q) use ($request) {
-                $q->where('order_number', 'like', '%' . $request->cari . '%')
-                  ->orWhere('customer_name', 'like', '%' . $request->cari . '%');
+                $keyword = '%' . strtolower(trim($request->cari)) . '%';
+                $q->where(function ($sub) use ($keyword) {
+                    $sub->whereRaw('LOWER(order_number) LIKE ?', [$keyword])
+                        ->orWhereRaw('LOWER(customer_name) LIKE ?', [$keyword]);
+                });
             })
             ->latest()
             ->paginate(10)
@@ -27,13 +30,18 @@ class KasirOrderController extends Controller
 
     public function updateStatus(Request $request, Order $order)
     {
+        // Blokir perubahan jika status pesanan sudah final (Selesai atau Dibatalkan)
+        if (in_array($order->order_status, ['selesai', 'dibatalkan'], true)) {
+            return back()->with('error', 'Pesanan yang sudah selesai atau dibatalkan tidak dapat diubah lagi.');
+        }
+
         $validated = $request->validate([
-            'order_status' => 'required|in:menunggu,diproses,selesai,dibatalkan',
-            'payment_status' => 'required|in:pending,paid,failed',
-            'uang_bayar' => 'nullable|numeric',
+            'order_status'   => 'required|in:diproses,selesai,dibatalkan',
+            'payment_status' => 'required|in:paid,failed',
+            'uang_bayar'     => 'nullable|numeric',
         ]);
 
-        // Poin 17: Validasi pembayaran minus / kurang dari total harga tidak bisa diproses
+        // Validasi pembayaran minus / kurang dari total harga tidak bisa diproses
         if ($request->filled('uang_bayar')) {
             $uangBayar = (float) $request->uang_bayar;
             if ($uangBayar < 0 || $uangBayar < (float) $order->total_price) {
@@ -43,10 +51,21 @@ class KasirOrderController extends Controller
 
         $oldStatus = $order->order_status;
         $newStatus = $validated['order_status'];
+        $newPayment = $validated['payment_status'];
+
+        // Aturan sinkronisasi yang konsisten:
+        // 1. Jika pembayaran Gagal ATAU status pesanan Dibatalkan -> keduanya wajib Gagal & Dibatalkan
+        if ($newPayment === 'failed' || $newStatus === 'dibatalkan') {
+            $newStatus = 'dibatalkan';
+            $newPayment = 'failed';
+        } else {
+            // 2. Jika Diproses atau Selesai -> pembayaran otomatis Lunas (paid), status pesanan tetap sesuai pilihan
+            $newPayment = 'paid';
+        }
 
         try {
-            DB::transaction(function () use ($order, $validated, $oldStatus, $newStatus) {
-                // Poin 19: Jika pesanan dibatalkan (sebelumnya belum dibatalkan), kembalikan stok menu yang masih ada
+            DB::transaction(function () use ($order, $oldStatus, $newStatus, $newPayment) {
+                // Jika pesanan dibatalkan (sebelumnya belum dibatalkan), kembalikan stok menu
                 if ($newStatus === 'dibatalkan' && $oldStatus !== 'dibatalkan') {
                     $order->load('items');
                     foreach ($order->items as $item) {
@@ -56,34 +75,25 @@ class KasirOrderController extends Controller
                     }
                 }
 
-                // Poin 18 & 19: Jika pesanan yang sebelumnya dibatalkan diaktifkan kembali, cek keberadaan menu & kecukupan stok
-                if ($oldStatus === 'dibatalkan' && $newStatus !== 'dibatalkan') {
-                    $order->load('items');
-                    foreach ($order->items as $item) {
-                        $menu = $item->menu_id ? Menu::lockForUpdate()->find($item->menu_id) : null;
-                        if (!$menu) {
-                            throw new \RuntimeException("Menu '{$item->menu_name}' sudah dihapus oleh Admin sehingga pesanan tidak dapat diproses kembali.");
-                        }
-                        if ($menu->stock < $item->quantity) {
-                            throw new \RuntimeException("Stok menu '{$menu->name}' tidak mencukupi (tersisa {$menu->stock}).");
-                        }
-                        $menu->decrement('stock', $item->quantity);
-                    }
-                }
-
                 $order->order_status = $newStatus;
-                $order->payment_status = ($newStatus === 'dibatalkan' && $validated['payment_status'] === 'pending')
-                    ? 'failed'
-                    : $validated['payment_status'];
+                $order->payment_status = $newPayment;
                 $order->save();
             });
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal memperbarui status: ' . $e->getMessage());
         }
 
+        $labelBayar = $newPayment === 'paid' ? 'LUNAS' : 'GAGAL';
+
+        $labelStatus = match ($newStatus) {
+            'selesai'    => 'SELESAI',
+            'dibatalkan' => 'DIBATALKAN',
+            'diproses'   => 'DIPROSES',
+        };
+
         $pesan = $newStatus === 'dibatalkan'
-            ? "Pesanan {$order->order_number} berhasil DIBATALKAN dan stok menu telah dikembalikan!"
-            : "Pesanan {$order->order_number} berhasil diperbarui menjadi " . strtoupper($newStatus) . "!";
+            ? "Pesanan {$order->order_number} DIBATALKAN (Pembayaran: {$labelBayar}) dan stok menu telah dikembalikan!"
+            : "Pesanan {$order->order_number} diperbarui menjadi {$labelStatus} (Pembayaran: {$labelBayar})!";
 
         return back()->with('success', $pesan);
     }
@@ -92,8 +102,11 @@ class KasirOrderController extends Controller
     {
         $orders = Order::with(['user', 'items'])
             ->when($request->filled('cari'), function ($q) use ($request) {
-                $q->where('order_number', 'like', '%' . $request->cari . '%')
-                  ->orWhere('customer_name', 'like', '%' . $request->cari . '%');
+                $keyword = '%' . strtolower(trim($request->cari)) . '%';
+                $q->where(function ($sub) use ($keyword) {
+                    $sub->whereRaw('LOWER(order_number) LIKE ?', [$keyword])
+                        ->orWhereRaw('LOWER(customer_name) LIKE ?', [$keyword]);
+                });
             })
             ->when($request->filled('tanggal'), fn ($q) => $q->whereDate('created_at', $request->tanggal))
             ->latest()
@@ -110,7 +123,7 @@ class KasirOrderController extends Controller
     public function struk(Order $order)
     {
         $order->load(['items', 'user']);
-        return view('kasir.struk', compact('order'));
+        return view('pelanggan.receipt', compact('order'));
     }
 
     public function blokirKelolaPengguna()

@@ -31,12 +31,14 @@ class HomeController extends Controller
             });
         }
 
-        if ($search) {
-            $menuQuery->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhereHas('category', function ($catQ) use ($search) {
-                      $catQ->where('name', 'like', "%{$search}%");
+        $keyword = trim((string) $search);
+        if ($keyword !== '') {
+            $lowerKeyword = '%' . mb_strtolower($keyword) . '%';
+            $menuQuery->where(function ($q) use ($lowerKeyword) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$lowerKeyword])
+                  ->orWhereRaw('LOWER(description) LIKE ?', [$lowerKeyword])
+                  ->orWhereHas('category', function ($catQ) use ($lowerKeyword) {
+                      $catQ->whereRaw('LOWER(name) LIKE ?', [$lowerKeyword]);
                   });
             });
         }
@@ -54,17 +56,5 @@ class HomeController extends Controller
     public function contact()
     {
         return view('pelanggan.contact');
-    }
-
-    public function sendContact(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'subject' => 'required|string|max:255',
-            'message' => 'required|string|max:2000',
-        ]);
-
-        return back()->with('success', 'Terima kasih atas pesan Anda! Tim RasaKita akan segera menghubungi Anda.');
     }
 }

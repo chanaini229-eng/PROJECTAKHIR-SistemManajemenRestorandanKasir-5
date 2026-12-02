@@ -21,7 +21,7 @@ return new class extends Migration
             $table->decimal('total_price', 12, 2);
             $table->string('payment_method')->default('qris'); // qris, transfer_bank, tunai
             $table->string('payment_status')->default('paid'); // pending, paid, failed
-            $table->string('order_status')->default('diproses'); // menunggu, diproses, selesai, dibatalkan
+            $table->string('order_status')->default('diproses'); // diproses, selesai, dibatalkan
             $table->timestamps();
         });
 

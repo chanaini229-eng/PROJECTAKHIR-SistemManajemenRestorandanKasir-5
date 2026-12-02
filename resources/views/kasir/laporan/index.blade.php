@@ -43,7 +43,7 @@
                         <td class="py-3.5 px-3 uppercase font-bold">{{ $order->payment_status }} / {{ $order->order_status }}</td>
                         <td class="py-3.5 px-3 text-right no-print">
                             <a href="{{ route('kasir.struk', $order) }}" class="btn-brand px-3 py-1.5 rounded-lg text-xs font-bold">
-                                <i class="fa-solid fa-receipt"></i> Lihat & Cetak Struk
+                                <i class="fa-solid fa-receipt"></i> Lihat Struk
                             </a>
                         </td>
                     </tr>

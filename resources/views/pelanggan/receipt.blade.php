@@ -4,9 +4,48 @@
 
 @section('content')
 @php
-    $isAdmin = auth()->check() && auth()->user()->role === 'admin';
-    $backUrl = $isAdmin ? route('admin.reports.index') : route('home');
-    $backLabel = $isAdmin ? 'Kembali ke Laporan' : 'Kembali ke Beranda';
+    $role = auth()->check() ? auth()->user()->role : null;
+    $isAdmin = $role === 'admin';
+    $isKasir = $role === 'kasir';
+    $isStaff = $isAdmin || $isKasir;
+
+    $backUrl = match($role) {
+        'admin' => route('admin.reports.index'),
+        'kasir' => route('kasir.laporan.index'),
+        default => route('home'),
+    };
+
+    $backLabel = match($role) {
+        'admin' => 'Kembali ke Laporan',
+        'kasir' => 'Kembali ke Laporan Kasir',
+        default => 'Kembali ke Beranda',
+    };
+
+    $breadcrumbParent = match($role) {
+        'admin' => 'Laporan Pelanggan',
+        'kasir' => 'Laporan Kasir',
+        default => 'Beranda',
+    };
+
+    $paymentBadgeClass = match($order->payment_status) {
+        'paid'   => 'bg-emerald-100 text-emerald-800',
+        'failed' => 'bg-rose-100 text-rose-800',
+        default  => 'bg-amber-100 text-amber-800',
+    };
+
+    $paymentStatusText = match($order->payment_status) {
+        'paid'   => 'LUNAS',
+        'failed' => 'PEMBAYARAN GAGAL / DIBATALKAN',
+        default  => 'MENUNGGU PEMBAYARAN',
+    };
+
+    $tunaiDiterima = (float) $order->total_price;
+    $cleanNotes = $order->notes ?? '';
+    if (!empty($cleanNotes) && preg_match('/\[CASH:(\d+)\]/', $cleanNotes, $matches)) {
+        $tunaiDiterima = (float) $matches[1];
+        $cleanNotes = trim(preg_replace('/\[CASH:\d+\]/', '', $cleanNotes));
+    }
+    $uangKembalian = max(0, $tunaiDiterima - (float) $order->total_price);
 @endphp
 
 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
@@ -15,7 +54,7 @@
     <div class="no-print flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
             <nav class="flex items-center gap-2 text-xs text-slate-400 mb-1">
-                <a href="{{ $backUrl }}" class="hover:text-[#e8503a]">{{ $isAdmin ? 'Laporan Pelanggan' : 'Beranda' }}</a>
+                <a href="{{ $backUrl }}" class="hover:text-[#e8503a]">{{ $breadcrumbParent }}</a>
                 <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 <span class="text-slate-700 font-semibold">Struk {{ $order->order_number }}</span>
             </nav>
@@ -40,8 +79,8 @@
         </div>
     </div>
 
-    <!-- Success Banner (Tampil hanya untuk Pelanggan) -->
-    @if(!$isAdmin)
+    <!-- Success Banner (Tampil hanya untuk Pelanggan saat pesanan masih diproses) -->
+    @if(!$isStaff && $order->order_status === 'diproses')
         <div class="no-print mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-3 shadow-sm">
             <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0 text-sm">
                 <i class="fa-solid fa-check"></i>
@@ -93,13 +132,13 @@
                 </span>
             </div>
             <div class="col-span-2 pt-1">
-                <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Tujuan Pengantaran / Meja</span>
+                <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Nomor Meja</span>
                 <span class="font-medium text-slate-800">{{ $order->customer_address }}</span>
             </div>
-            @if($order->notes)
+            @if($cleanNotes !== '')
                 <div class="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                     <span class="text-slate-400 block text-[10px] uppercase tracking-wider">Catatan Pesanan:</span>
-                    <span class="text-slate-700 italic text-[11px]">{{ $order->notes }}</span>
+                    <span class="text-slate-700 italic text-[11px]">{{ $cleanNotes }}</span>
                 </div>
             @endif
         </div>
@@ -133,33 +172,45 @@
                 <span>Subtotal Menu</span>
                 <span class="font-bold text-slate-800">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
             </div>
-            <div class="flex justify-between text-slate-600">
-                <span>Biaya Admin / Layanan</span>
-                <span class="font-bold text-slate-800">Rp {{ number_format($order->delivery_fee, 0, ',', '.') }}</span>
-            </div>
             <div class="flex justify-between text-base font-black text-slate-900 pt-3 border-t border-slate-100">
                 <span>TOTAL TRANSAKSI</span>
                 <span class="text-[#e8503a]">Rp {{ number_format($order->total_price, 0, ',', '.') }}</span>
             </div>
+
+            @if($order->payment_method === 'tunai')
+                <div class="flex justify-between text-slate-600 pt-1">
+                    <span>Tunai (Cash)</span>
+                    <span class="font-bold text-slate-800">Rp {{ number_format($tunaiDiterima, 0, ',', '.') }}</span>
+                </div>
+                <div class="flex justify-between text-emerald-700 font-bold">
+                    <span>Kembalian</span>
+                    <span>Rp {{ number_format($uangKembalian, 0, ',', '.') }}</span>
+                </div>
+            @endif
+
             <div class="flex justify-between items-center pt-2">
                 <span class="text-[11px] text-slate-500">Status Pembayaran:</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $order->payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                    {{ $order->payment_status === 'paid' ? 'LUNAS' : 'MENUNGGU PEMBAYARAN' }}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $paymentBadgeClass }}">
+                    {{ $paymentStatusText }}
                 </span>
             </div>
         </div>
 
         <!-- Receipt Footer Note -->
         <div class="text-center pt-8 mt-6 border-t border-slate-100 text-slate-400 text-[11px] space-y-1">
-            <p class="font-bold text-slate-600">Terima kasih atas kunjungan Anda!</p>
-            <p>Struk ini sah sebagai bukti pembayaran resmi RasaKita.</p>
-            <p class="text-[10px]">Simpan struk ini untuk pengecekan pesanan Anda.</p>
+            @if($order->payment_status === 'failed' || $order->order_status === 'dibatalkan')
+                <p class="font-bold text-rose-600">Pesanan ini telah dibatalkan / pembayaran gagal.</p>
+                <p>Silakan lakukan pemesanan ulang apabila Anda masih menginginkan menu tersebut.</p>
+            @else
+                <p class="font-bold text-slate-600">Terima kasih atas kunjungan Anda!</p>
+                <p>Struk ini sah sebagai bukti pembayaran resmi RasaKita.</p>
+                <p class="text-[10px]">Simpan struk ini untuk pengecekan pesanan Anda.</p>
+            @endif
         </div>
 
     </div>
 
-    <!-- Bottom Action Buttons (Hanya tampil untuk Pelanggan) -->
-    @if(!$isAdmin)
+    @if(!$isStaff)
         <div class="no-print mt-8 text-center space-x-4">
             <a href="{{ route('home') }}" class="btn-brand px-6 py-2.5 rounded-full text-xs font-bold tracking-wide inline-flex items-center gap-1.5 shadow-sm">
                 <i class="fa-solid fa-house text-xs"></i>

@@ -22,7 +22,7 @@
             <i class="fa-solid fa-lock text-amber-500"></i>
             <div>
                 <span class="font-bold">Role Pelanggan:</span>
-                <span>Mode Pemesanan (Tidak dapat menambah, mengedit, atau menghapus menu)</span>
+                <span>Mode Pemesanan</span>
             </div>
         </div>
     </div>
@@ -67,7 +67,6 @@
                     <option value="default" {{ request('urutan') === 'default' ? 'selected' : '' }}>Urutan Terbaru</option>
                     <option value="termurah" {{ request('urutan') === 'termurah' ? 'selected' : '' }}>Harga Termurah</option>
                     <option value="termahal" {{ request('urutan') === 'termahal' ? 'selected' : '' }}>Harga Termahal</option>
-                    <option value="rating" {{ request('urutan') === 'rating' ? 'selected' : '' }}>Rating Tertinggi</option>
                 </select>
             </div>
 

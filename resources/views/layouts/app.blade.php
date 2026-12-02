@@ -74,6 +74,9 @@
                     @else
                         <a href="{{ route('home') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('home') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Beranda</a>
                         <a href="{{ route('menu.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('menu.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Menu</a>
+                        @auth
+                            <a href="{{ route('order.history') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('order.history') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Riwayat Pesanan</a>
+                        @endauth
                         <a href="{{ route('about') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('about') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Tentang Kami</a>
                         <a href="{{ route('contact') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('contact') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Kontak</a>
                     @endif
@@ -135,6 +138,7 @@
                                     <a href="{{ route('admin.users.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-users-gear text-slate-400"></i> Kelola Pengguna & Role</a>
                                 @else
                                     <a href="{{ route('cart.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-cart-shopping text-slate-400"></i> Keranjang Pesanan</a>
+                                    <a href="{{ route('order.history') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-clock-rotate-left text-slate-400"></i> Riwayat Transaksi</a>
                                 @endif
 
                                 <div class="border-t border-slate-100 my-1"></div>
@@ -232,6 +236,9 @@
                         @else
                             <li><a href="{{ route('home') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Beranda</span></a></li>
                             <li><a href="{{ route('menu.index') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Daftar Menu</span></a></li>
+                            @auth
+                                <li><a href="{{ route('order.history') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Riwayat Pesanan</span></a></li>
+                            @endauth
                             <li><a href="{{ route('about') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Tentang Kami</span></a></li>
                             <li><a href="{{ route('contact') }}" class="group inline-flex items-center gap-1.5 hover:text-white transition"><i class="fa-solid fa-chevron-right text-[9px] text-[#e8503a] group-hover:translate-x-1 transition-transform"></i><span>Hubungi Kami</span></a></li>
                         @endif
@@ -417,7 +424,7 @@
                 if (link && link.href && !link.target && link.origin === window.location.origin && !link.href.includes('#')) {
                     const loader = document.getElementById('top-loader');
                     if (loader) {
-                        loader.classList.remove('opacity-0');
+                        loader.style.opacity = '1';
                         loader.style.width = '75%';
                     }
                 }
@@ -426,11 +433,8 @@
             window.addEventListener('pageshow', function () {
                 const loader = document.getElementById('top-loader');
                 if (loader) {
-                    loader.style.width = '100%';
-                    setTimeout(() => {
-                        loader.classList.add('opacity-0');
-                        loader.style.width = '0%';
-                    }, 200);
+                    loader.style.opacity = '0';
+                    loader.style.width = '0';
                 }
             });
         })();

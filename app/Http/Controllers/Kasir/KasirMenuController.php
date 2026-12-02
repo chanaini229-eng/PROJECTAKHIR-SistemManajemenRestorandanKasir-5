@@ -87,10 +87,4 @@ class KasirMenuController extends Controller
 
         return redirect()->route('kasir.menu.index')->with('success', 'Data menu berhasil diperbarui!');
     }
-
-    public function destroy(Menu $menu)
-    {
-        $menu->delete();
-        return redirect()->route('kasir.menu.index')->with('success', 'Menu berhasil dihapus.');
-    }
 }

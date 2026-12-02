@@ -35,8 +35,8 @@ class CartController extends Controller
             $subtotal += $item['price'] * $item['quantity'];
         }
 
-        $deliveryFee = $subtotal > 0 ? 5000 : 0;
-        $total = $subtotal + $deliveryFee;
+        $deliveryFee = 0;
+        $total = $subtotal;
 
         return view('pelanggan.cart', compact('cart', 'subtotal', 'deliveryFee', 'total'));
     }
@@ -51,9 +51,9 @@ class CartController extends Controller
         }
 
         $request->validate([
-            'menu_id' => 'required|exists:menus,id',
+            'menu_id'  => 'required|exists:menus,id',
             'quantity' => 'nullable|integer|min:1',
-            'notes' => 'nullable|string|max:255',
+            'notes'    => 'nullable|string|max:255',
         ]);
 
         $menu = Menu::findOrFail($request->menu_id);
@@ -69,13 +69,13 @@ class CartController extends Controller
             }
         } else {
             $cart[$menu->id] = [
-                'id' => $menu->id,
-                'name' => $menu->name,
-                'price' => (float) $menu->price,
+                'id'       => $menu->id,
+                'name'     => $menu->name,
+                'price'    => (float) $menu->price,
                 'quantity' => $quantity,
-                'image' => $menu->image,
+                'image'    => $menu->image,
                 'category' => $menu->category ? $menu->category->name : 'Umum',
-                'notes' => $notes,
+                'notes'    => $notes,
             ];
         }
 
@@ -86,10 +86,10 @@ class CartController extends Controller
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
-                'status' => 'success',
-                'message' => "{$menu->name} berhasil ditambahkan ke keranjang!",
+                'status'     => 'success',
+                'message'    => "{$menu->name} berhasil ditambahkan ke keranjang!",
                 'cart_count' => $cartCount,
-                'cart' => $cart,
+                'cart'       => $cart,
             ]);
         }
 
@@ -99,7 +99,7 @@ class CartController extends Controller
     public function update(Request $request)
     {
         $request->validate([
-            'menu_id' => 'required',
+            'menu_id'  => 'required',
             'quantity' => 'required|integer|min:0',
         ]);
 
@@ -122,16 +122,16 @@ class CartController extends Controller
             foreach ($cart as $item) {
                 $subtotal += $item['price'] * $item['quantity'];
             }
-            $deliveryFee = $subtotal > 0 ? 5000 : 0;
-            $total = $subtotal + $deliveryFee;
+            $deliveryFee = 0;
+            $total = $subtotal;
             $cartCount = array_sum(array_column($cart, 'quantity'));
 
             return response()->json([
-                'status' => 'success',
-                'cart_count' => $cartCount,
-                'subtotal' => $subtotal,
-                'deliveryFee' => $deliveryFee,
-                'total' => $total,
+                'status'          => 'success',
+                'cart_count'      => $cartCount,
+                'subtotal'        => $subtotal,
+                'deliveryFee'     => $deliveryFee,
+                'total'           => $total,
                 'formatted_total' => 'Rp ' . number_format($total, 0, ',', '.'),
             ]);
         }

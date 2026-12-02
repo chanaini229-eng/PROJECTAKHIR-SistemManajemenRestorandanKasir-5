@@ -13,14 +13,40 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <!-- Daftar Menu -->
         <div class="lg:col-span-7 space-y-4">
+            <!-- Bar Pencarian Instan Menu POS -->
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input 
+                        type="text" 
+                        id="searchPosMenuInput" 
+                        oninput="filterPosMenus()" 
+                        placeholder="Cari menu cepat..." 
+                        class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]"
+                    >
+                </div>
+                <button 
+                    type="button" 
+                    id="resetPosMenuSearchBtn" 
+                    onclick="resetPosMenuSearch()" 
+                    class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition cursor-pointer"
+                >
+                    Reset
+                </button>
+            </div>
+
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 @foreach($menus as $menu)
                     @php
                         $inCartQty = $cart[$menu->id]['quantity'] ?? 0;
                         $currentStock = (int) ($menu->stock ?? 0);
                         $isOutOfStock = $currentStock <= 0 || $inCartQty >= $currentStock;
+                        $posMenuSearchIndex = strtolower($menu->name . ' ' . ($menu->category->name ?? ''));
                     @endphp
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex flex-col justify-between {{ $currentStock <= 0 ? 'opacity-65' : '' }}">
+                    <div 
+                        data-pos-menu-search="{{ $posMenuSearchIndex }}"
+                        class="pos-menu-card bg-white rounded-2xl border border-slate-100 shadow-sm p-3 flex flex-col justify-between {{ $currentStock <= 0 ? 'opacity-65' : '' }}"
+                    >
                         <div>
                             <div class="relative">
                                 <img src="{{ $menu->image }}" alt="{{ $menu->name }}" class="w-full h-28 object-cover rounded-xl mb-2">
@@ -52,6 +78,10 @@
                         @endif
                     </div>
                 @endforeach
+
+                <div id="emptyPosMenuSearch" class="hidden col-span-full bg-white rounded-2xl border border-slate-100 p-10 text-center text-slate-400 text-xs">
+                    Menu tidak ditemukan.
+                </div>
             </div>
         </div>
 
@@ -174,6 +204,48 @@
 <script>
     const isCartEmpty = {{ empty($cart) ? 'true' : 'false' }};
     const hasInvalidItem = {{ $hasDeletedOrEmptyStock ? 'true' : 'false' }};
+
+    function filterPosMenus() {
+        const searchInput = document.getElementById('searchPosMenuInput');
+        const resetBtn = document.getElementById('resetPosMenuSearchBtn');
+        const emptyState = document.getElementById('emptyPosMenuSearch');
+        const cards = document.querySelectorAll('.pos-menu-card');
+
+        const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const text = card.dataset.posMenuSearch || '';
+            if (text.includes(keyword)) {
+                card.classList.remove('hidden');
+                visibleCount++;
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+
+        if (resetBtn) {
+            if (keyword !== '') {
+                resetBtn.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+            }
+        }
+
+        if (emptyState && cards.length > 0) {
+            if (visibleCount === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+        }
+    }
+
+    function resetPosMenuSearch() {
+        const searchInput = document.getElementById('searchPosMenuInput');
+        if (searchInput) searchInput.value = '';
+        filterPosMenus();
+    }
 
     function fillCustomer(sel) {
         const opt = sel.options[sel.selectedIndex];

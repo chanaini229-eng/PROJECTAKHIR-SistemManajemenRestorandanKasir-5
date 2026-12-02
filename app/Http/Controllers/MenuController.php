@@ -17,8 +17,13 @@ class MenuController extends Controller
         $categories = Category::withCount('menus')->get();
         $query = Menu::with('category');
 
-        if ($request->filled('cari')) {
-            $query->where('name', 'like', '%' . $request->cari . '%');
+        $keyword = trim((string) $request->input('cari'));
+        if ($keyword !== '') {
+            $lowerKeyword = '%' . mb_strtolower($keyword) . '%';
+            $query->where(function ($q) use ($lowerKeyword) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$lowerKeyword])
+                  ->orWhereRaw('LOWER(description) LIKE ?', [$lowerKeyword]);
+            });
         }
 
         if ($request->filled('kategori') && $request->kategori !== 'semua') {
@@ -33,9 +38,6 @@ class MenuController extends Controller
                 break;
             case 'termahal':
                 $query->orderBy('price', 'desc');
-                break;
-            case 'rating':
-                $query->orderBy('rating', 'desc');
                 break;
             default:
                 $query->latest();

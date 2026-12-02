@@ -15,7 +15,7 @@ class KasirDashboardController extends Controller
             ->sum('total_price');
 
         $totalTransaksi = Order::count();
-        $pesananPerluKonfirmasi = Order::whereIn('order_status', ['menunggu', 'diproses'])->count();
+        $pesananPerluKonfirmasi = Order::whereIn('order_status', ['diproses'])->count();
         $totalMenu = Menu::count();
 
         $pesananTerbaru = Order::with(['user', 'items'])

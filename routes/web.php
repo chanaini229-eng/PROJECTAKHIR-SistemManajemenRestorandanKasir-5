@@ -40,7 +40,6 @@ Route::get('/', function (\Illuminate\Http\Request $request) {
 Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
 Route::get('/tentang-kami', [HomeController::class, 'about'])->name('about');
 Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
-Route::post('/kontak', [HomeController::class, 'sendContact'])->name('contact.send');
 
 // Keranjang Pesanan (Poin 1: Admin diblokir memesan)
 Route::prefix('keranjang')->name('cart.')->group(function () {
@@ -81,8 +80,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/struk/{order}', [OrderController::class, 'receipt'])->name('order.receipt');
     
     // Fallback agar link lama ke order.history tidak menyebabkan RouteNotFoundException
-    Route::get('/riwayat-transaksi', fn() => redirect()->route('home'))->name('order.history');
-});
+    Route::get('/riwayat-transaksi', [OrderController::class, 'history'])->name('order.history');});
 
 /*
 |--------------------------------------------------------------------------
