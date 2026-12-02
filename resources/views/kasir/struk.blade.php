@@ -1,4 +1,4 @@
-@extends('layouts.app')
+<!-- @extends('layouts.app')
 @section('title', 'Cetak Struk Pembayaran - ' . $order->order_number)
 
 @section('content')
@@ -52,16 +52,34 @@
 
         <div class="pt-4 border-t-2 border-dashed border-slate-200 space-y-2 text-xs">
             <div class="flex justify-between"><span>Subtotal</span><strong>Rp {{ number_format($order->subtotal, 0, ',', '.') }}</strong></div>
-            <div class="flex justify-between"><span>Biaya Layanan / Antar</span><strong>Rp {{ number_format($order->delivery_fee, 0, ',', '.') }}</strong></div>
             <div class="flex justify-between text-base font-black pt-2 border-t border-slate-100">
                 <span>TOTAL BAYAR</span>
                 <span class="text-[#e8503a]">Rp {{ number_format($order->total_price, 0, ',', '.') }}</span>
             </div>
+
+            @if($order->payment_method === 'tunai')
+                @php
+                    $tunaiDiterima = (float) $order->total_price;
+                    if (!empty($order->notes) && preg_match('/\[CASH:(\d+)\]/', $order->notes, $matches)) {
+                        $tunaiDiterima = (float) $matches[1];
+                    }
+                    $uangKembalian = max(0, $tunaiDiterima - (float) $order->total_price);
+                @endphp
+                <div class="flex justify-between text-slate-600 pt-1">
+                    <span>Tunai (Cash)</span>
+                    <strong>Rp {{ number_format($tunaiDiterima, 0, ',', '.') }}</strong>
+                </div>
+                <div class="flex justify-between text-emerald-700 font-bold">
+                    <span>Kembalian</span>
+                    <strong>Rp {{ number_format($uangKembalian, 0, ',', '.') }}</strong>
+                </div>
+            @endif
+
             <div class="flex justify-between pt-1">
                 <span>Metode / Status</span>
-                <strong>{{ strtoupper($order->payment_method) }} ({{ $order->payment_status === 'paid' ? 'LUNAS' : 'PENDING' }})</strong>
+                <strong>{{ strtoupper($order->payment_method) }} ({{ $order->payment_status === 'paid' ? 'LUNAS' : 'GAGAL' }})</strong>
             </div>
         </div>
     </div>
 </div>
-@endsection
+@endsection -->

@@ -15,7 +15,7 @@
             <span class="text-slate-700 font-semibold">Checkout Menu</span>
         </nav>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Checkout Pemesanan</h1>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">Lengkapi data pengiriman dan pilih metode pembayaran</p>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Lengkapi data pemesanan dan pilih metode pembayaran</p>
     </div>
 
     @if(session('error'))
@@ -151,7 +151,7 @@
                                 <input type="radio" name="payment_method" value="tunai" class="w-4 h-4 text-[#e8503a] focus:ring-[#e8503a]">
                                 <div>
                                     <p class="text-xs sm:text-sm font-bold text-slate-800">Bayar Tunai di Kasir</p>
-                                    <p class="text-[11px] text-slate-500">Bayar saat setelah memesan menu</p>
+                                    <p class="text-[11px] text-slate-500">Bayar setelah memesan menu</p>
                                 </div>
                             </div>
                             <i class="fa-solid fa-money-bill-wave text-slate-400 text-sm"></i>
@@ -188,10 +188,6 @@
                     <div class="flex justify-between">
                         <span>Subtotal Menu</span>
                         <span class="font-bold text-slate-800">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span>Biaya Layanan</span>
-                        <span class="font-bold text-slate-800">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-100">
                         <span>Total Tagihan</span>

@@ -5,7 +5,6 @@
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-    <!-- Header & Filter -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Konfirmasi Pesanan Mandiri Pelanggan</h1>
@@ -37,7 +36,6 @@
         </form>
     </div>
 
-    <!-- Orders Table -->
     <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -54,12 +52,14 @@
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @forelse($orders as $order)
                         @php
+                            $isFinal = in_array($order->order_status, ['selesai', 'dibatalkan'], true);
                             $badgeClass = match($order->order_status) {
                                 'selesai'    => 'bg-emerald-100 text-emerald-700',
                                 'dibatalkan' => 'bg-rose-100 text-rose-700',
                                 'diproses'   => 'bg-amber-100 text-amber-800',
                                 default      => 'bg-slate-100 text-slate-700',
                             };
+                            $cleanNotes = trim(preg_replace('/\[CASH:\d+\]/', '', $order->notes ?? ''));
                         @endphp
                         <tr class="hover:bg-slate-50/70 transition {{ $order->order_status === 'dibatalkan' ? 'bg-rose-50/30' : '' }}">
                             <td class="py-4 px-4 align-middle whitespace-nowrap">
@@ -86,8 +86,8 @@
                                         {{ $order->customer_address }}
                                     @endif
                                 </p>
-                                @if($order->notes)
-                                    <p class="text-[11px] text-amber-700 italic mt-1">Catatan: {{ $order->notes }}</p>
+                                @if($cleanNotes !== '')
+                                    <p class="text-[11px] text-amber-700 italic mt-1">Catatan: {{ $cleanNotes }}</p>
                                 @endif
                             </td>
 
@@ -103,26 +103,36 @@
                             </td>
 
                             <td class="py-4 px-4 align-middle whitespace-nowrap">
-                                <form action="{{ route('kasir.pesanan.status', $order->id) }}" method="POST" class="inline-flex items-center gap-2 flex-nowrap">
-                                    @csrf
-                                    @method('PATCH')
+                                @if($isFinal)
+                                    <div class="inline-flex items-center gap-2">
+                                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold {{ $order->payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                            {{ $order->payment_status === 'paid' ? 'Lunas' : 'Gagal' }}
+                                        </span>
+                                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 capitalize">
+                                            {{ $order->order_status }}
+                                        </span>
+                                    </div>
+                                @else
+                                    <form action="{{ route('kasir.pesanan.status', $order->id) }}" method="POST" class="inline-flex items-center gap-2 flex-nowrap">
+                                        @csrf
+                                        @method('PATCH')
 
-                                    <select name="payment_status" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#e8503a]">
-                                        <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
-                                        <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
-                                        <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Gagal</option>
-                                    </select>
+                                        <select name="payment_status" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#e8503a]">
+                                            <option value="paid" {{ $order->payment_status !== 'failed' ? 'selected' : '' }}>Lunas</option>
+                                            <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Gagal</option>
+                                        </select>
 
-                                    <select name="order_status" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#e8503a]">
-                                        <option value="diproses" {{ $order->order_status === 'diproses' ? 'selected' : '' }}>Diproses</option>
-                                        <option value="selesai" {{ $order->order_status === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                                        <option value="dibatalkan" {{ $order->order_status === 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
-                                    </select>
+                                        <select name="order_status" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#e8503a]">
+                                            <option value="diproses" {{ $order->order_status === 'diproses' ? 'selected' : '' }}>Diproses</option>
+                                            <option value="selesai" {{ $order->order_status === 'selesai' ? 'selected' : '' }}>Selesai</option>
+                                            <option value="dibatalkan" {{ $order->order_status === 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
+                                        </select>
 
-                                    <button type="submit" class="btn-brand px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap">
-                                        Konfirmasi
-                                    </button>
-                                </form>
+                                        <button type="submit" class="btn-brand px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap">
+                                            Konfirmasi
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
 
                             <td class="py-4 px-4 align-middle text-right whitespace-nowrap">
@@ -163,25 +173,19 @@
         const orderSelect = form.querySelector('select[name="order_status"]');
         if (!paymentSelect || !orderSelect) return;
 
-        // Jika dropdown Pembayaran diubah -> otomatis sesuaikan Status Pesanan
         if (e.target === paymentSelect) {
             if (paymentSelect.value === 'failed') {
                 orderSelect.value = 'dibatalkan';
-            } else if (paymentSelect.value === 'paid') {
-                orderSelect.value = 'selesai';
-            } else if (paymentSelect.value === 'pending' && orderSelect.value === 'dibatalkan') {
+            } else if (paymentSelect.value === 'paid' && orderSelect.value === 'dibatalkan') {
                 orderSelect.value = 'diproses';
             }
         }
 
-        // Jika dropdown Status Pesanan diubah -> otomatis sesuaikan Status Pembayaran
         if (e.target === orderSelect) {
             if (orderSelect.value === 'dibatalkan') {
                 paymentSelect.value = 'failed';
-            } else if (orderSelect.value === 'selesai') {
+            } else if (orderSelect.value === 'diproses' || orderSelect.value === 'selesai') {
                 paymentSelect.value = 'paid';
-            } else if ((orderSelect.value === 'diproses') && paymentSelect.value === 'failed') {
-                paymentSelect.value = 'pending';
             }
         }
     });

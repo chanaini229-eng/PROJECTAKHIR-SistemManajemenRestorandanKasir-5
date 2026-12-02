@@ -108,10 +108,6 @@
                         <span>Total Harga Menu</span>
                         <span class="font-bold text-slate-800">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                     </div>
-                    <div class="flex justify-between pt-2">
-                        <span>Biaya Layanan</span>
-                        <span class="font-bold text-slate-800">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</span>
-                    </div>
                     <div class="flex justify-between pt-3 text-sm font-extrabold text-slate-900">
                         <span>Total Pembayaran</span>
                         <span class="text-[#e8503a] text-base">Rp {{ number_format($total, 0, ',', '.') }}</span>

@@ -30,84 +30,48 @@ class KasirOrderController extends Controller
 
     public function updateStatus(Request $request, Order $order)
     {
+        // Blokir perubahan jika status pesanan sudah final (Selesai atau Dibatalkan)
+        if (in_array($order->order_status, ['selesai', 'dibatalkan'], true)) {
+            return back()->with('error', 'Pesanan yang sudah selesai atau dibatalkan tidak dapat diubah lagi.');
+        }
+
         $validated = $request->validate([
-            'order_status' => 'required|in:diproses,selesai,dibatalkan',
-            'payment_status' => 'required|in:pending,paid,failed',
-            'uang_bayar' => 'nullable|numeric',
+            'order_status'   => 'required|in:diproses,selesai,dibatalkan',
+            'payment_status' => 'required|in:paid,failed',
+            'uang_bayar'     => 'nullable|numeric',
         ]);
 
         // Validasi pembayaran minus / kurang dari total harga tidak bisa diproses
         if ($request->filled('uang_bayar')) {
             $uangBayar = (float) $request->uang_bayar;
-            if ($uangBayar < 0 or $uangBayar < (float) $order->total_price) {
+            if ($uangBayar < 0 || $uangBayar < (float) $order->total_price) {
                 return back()->with('error', 'Pembayaran gagal: Uang bayar kurang dari total tagihan (Rp ' . number_format($order->total_price, 0, ',', '.') . ') atau bernilai minus.');
             }
         }
 
         $oldStatus = $order->order_status;
-        $oldPayment = $order->payment_status;
+        $newStatus = $validated['order_status'];
+        $newPayment = $validated['payment_status'];
 
-        $inputStatus = $validated['order_status'];
-        $inputPayment = $validated['payment_status'];
-
-        $paymentChanged = $inputPayment !== $oldPayment;
-        $statusChanged = $inputStatus !== $oldStatus;
-
-        $newStatus = $inputStatus;
-        $newPayment = $inputPayment;
-
-        // Sinkronisasi dua arah otomatis berdasarkan dropdown mana yang diubah
-        if ($paymentChanged and !$statusChanged) {
-            if ($inputPayment === 'failed') {
-                $newStatus = 'dibatalkan';
-            } elseif ($inputPayment === 'paid') {
-                $newStatus = 'selesai';
-            } elseif ($inputPayment === 'pending' and $oldStatus === 'dibatalkan') {
-                $newStatus = 'diproses';
-            }
-        } elseif ($statusChanged and !$paymentChanged) {
-            if ($inputStatus === 'dibatalkan') {
-                $newPayment = 'failed';
-            } elseif ($inputStatus === 'selesai') {
-                $newPayment = 'paid';
-            } elseif (in_array($inputStatus, ['diproses']) and $oldPayment === 'failed') {
-                $newPayment = 'pending';
-            }
+        // Aturan sinkronisasi yang konsisten:
+        // 1. Jika pembayaran Gagal ATAU status pesanan Dibatalkan -> keduanya wajib Gagal & Dibatalkan
+        if ($newPayment === 'failed' || $newStatus === 'dibatalkan') {
+            $newStatus = 'dibatalkan';
+            $newPayment = 'failed';
         } else {
-            // Jika kedua dropdown diubah bersamaan, pastikan tetap konsisten
-            if ($inputPayment === 'failed' or $inputStatus === 'dibatalkan') {
-                $newStatus = 'dibatalkan';
-                $newPayment = 'failed';
-            } elseif ($inputStatus === 'selesai' or $inputPayment === 'paid') {
-                $newStatus = 'selesai';
-                $newPayment = 'paid';
-            }
+            // 2. Jika Diproses atau Selesai -> pembayaran otomatis Lunas (paid), status pesanan tetap sesuai pilihan
+            $newPayment = 'paid';
         }
 
         try {
             DB::transaction(function () use ($order, $oldStatus, $newStatus, $newPayment) {
                 // Jika pesanan dibatalkan (sebelumnya belum dibatalkan), kembalikan stok menu
-                if ($newStatus === 'dibatalkan' and $oldStatus !== 'dibatalkan') {
+                if ($newStatus === 'dibatalkan' && $oldStatus !== 'dibatalkan') {
                     $order->load('items');
                     foreach ($order->items as $item) {
                         if ($item->menu_id) {
                             Menu::where('id', $item->menu_id)->increment('stock', $item->quantity);
                         }
-                    }
-                }
-
-                // Jika pesanan yang sebelumnya dibatalkan diaktifkan kembali, cek keberadaan menu & kecukupan stok
-                if ($oldStatus === 'dibatalkan' and $newStatus !== 'dibatalkan') {
-                    $order->load('items');
-                    foreach ($order->items as $item) {
-                        $menu = $item->menu_id ? Menu::lockForUpdate()->find($item->menu_id) : null;
-                        if (!$menu) {
-                            throw new \RuntimeException("Menu '{$item->menu_name}' sudah dihapus oleh Admin sehingga pesanan tidak dapat diproses kembali.");
-                        }
-                        if ($menu->stock < $item->quantity) {
-                            throw new \RuntimeException("Stok menu '{$menu->name}' tidak mencukupi (tersisa {$menu->stock}).");
-                        }
-                        $menu->decrement('stock', $item->quantity);
                     }
                 }
 
@@ -119,20 +83,16 @@ class KasirOrderController extends Controller
             return back()->with('error', 'Gagal memperbarui status: ' . $e->getMessage());
         }
 
-        $labelBayar = match ($newPayment) {
-            'paid'   => 'LUNAS',
-            'failed' => 'GAGAL',
-            default  => 'PENDING',
-        };
+        $labelBayar = $newPayment === 'paid' ? 'LUNAS' : 'GAGAL';
 
         $labelStatus = match ($newStatus) {
-            'selesai'    => 'BERHASIL / SELESAI',
+            'selesai'    => 'SELESAI',
             'dibatalkan' => 'DIBATALKAN',
             'diproses'   => 'DIPROSES',
         };
 
         $pesan = $newStatus === 'dibatalkan'
-            ? "Pesanan {$order->order_number} otomatis DIBATALKAN (Pembayaran: {$labelBayar}) dan stok menu telah dikembalikan!"
+            ? "Pesanan {$order->order_number} DIBATALKAN (Pembayaran: {$labelBayar}) dan stok menu telah dikembalikan!"
             : "Pesanan {$order->order_number} diperbarui menjadi {$labelStatus} (Pembayaran: {$labelBayar})!";
 
         return back()->with('success', $pesan);
@@ -163,7 +123,7 @@ class KasirOrderController extends Controller
     public function struk(Order $order)
     {
         $order->load(['items', 'user']);
-        return view('kasir.struk', compact('order'));
+        return view('pelanggan.receipt', compact('order'));
     }
 
     public function blokirKelolaPengguna()

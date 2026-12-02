@@ -22,7 +22,7 @@ class AdminPosController extends Controller
             $query->where('name', 'like', '%' . $request->cari . '%');
         }
         if ($request->filled('kategori') && $request->kategori !== 'semua') {
-            $query->whereHas('category', fn($q) => $q->where('slug', $request->kategori));
+            $query->whereHas('category', fn ($q) => $q->where('slug', $request->kategori));
         }
 
         $menus = $query->get();
@@ -40,13 +40,14 @@ class AdminPosController extends Controller
         }
 
         $validated = $request->validate([
-            'target_user_id' => 'nullable|exists:users,id',
-            'customer_name' => 'required|string|max:255',
-            'customer_phone' => 'nullable|string|max:20',
+            'target_user_id'   => 'nullable|exists:users,id',
+            'customer_name'    => 'required|string|max:255',
+            'customer_phone'   => 'nullable|string|max:20',
             'customer_address' => 'nullable|string|max:500',
-            'payment_method' => 'required|in:tunai,qris,transfer_bank',
-            'delivery_fee' => 'nullable|numeric|min:0',
-            'notes' => 'nullable|string|max:1000',
+            'payment_method'   => 'required|in:tunai,qris,transfer_bank',
+            'cash_received'    => 'nullable|numeric|min:0',
+            'delivery_fee'     => 'nullable|numeric|min:0',
+            'notes'            => 'nullable|string|max:1000',
         ]);
 
         $subtotal = 0;
@@ -54,12 +55,21 @@ class AdminPosController extends Controller
             $subtotal += $item['price'] * $item['quantity'];
         }
 
-        $deliveryFee = (int) ($validated['delivery_fee'] ?? 0);
-        $total = $subtotal + $deliveryFee;
+        $deliveryFee = 0;
+        $total = $subtotal;
+
+        // Validasi uang tunai diterima
+        $cashReceived = null;
+        if ($validated['payment_method'] === 'tunai') {
+            $cashReceived = (float) ($validated['cash_received'] ?? 0);
+            if ($cashReceived < $total) {
+                return back()->with('error', 'Uang tunai diterima tidak boleh kurang dari total tagihan (Rp ' . number_format($total, 0, ',', '.') . ').');
+            }
+        }
+
         $orderUserId = !empty($validated['target_user_id']) ? $validated['target_user_id'] : auth()->id();
         $orderNumber = 'KSR-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
 
-        // Ambil nomor HP & alamat dari akun pelanggan jika dipilih dan tidak diisi manual
         $targetCustomer = !empty($validated['target_user_id'])
             ? User::find($validated['target_user_id'])
             : null;
@@ -72,40 +82,62 @@ class AdminPosController extends Controller
             ? $validated['customer_address']
             : ($targetCustomer?->address ?: 'Dine-In / Transaksi Langsung di Kasir');
 
-        $order = DB::transaction(function () use ($validated, $subtotal, $deliveryFee, $total, $orderNumber, $cart, $orderUserId, $customerPhone, $customerAddress) {
-            $order = Order::create([
-                'order_number' => $orderNumber,
-                'user_id' => $orderUserId,
-                'customer_name' => $validated['customer_name'],
-                'customer_phone' => $customerPhone,
-                'customer_address' => $customerAddress,
-                'notes' => $validated['notes'] ?? null,
-                'subtotal' => $subtotal,
-                'delivery_fee' => $deliveryFee,
-                'total_price' => $total,
-                'payment_method' => $validated['payment_method'],
-                'payment_status' => 'paid',
-                'order_status' => 'diproses',
-            ]);
+        // Simpan info nominal tunai di notes tanpa mengubah struktur database
+        $finalNotes = $validated['notes'] ?? null;
+        if ($validated['payment_method'] === 'tunai' && $cashReceived !== null) {
+            $cashTag = '[CASH:' . (int) $cashReceived . ']';
+            $finalNotes = $finalNotes ? ($finalNotes . ' ' . $cashTag) : $cashTag;
+        }
 
-            foreach ($cart as $item) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'menu_id' => $item['id'] ?? null,
-                    'menu_name' => $item['name'],
-                    'price' => $item['price'],
-                    'quantity' => $item['quantity'],
-                    'subtotal' => $item['price'] * $item['quantity'],
-                    'notes' => $item['notes'] ?? null,
+        try {
+            $order = DB::transaction(function () use ($validated, $subtotal, $deliveryFee, $total, $orderNumber, $cart, $orderUserId, $customerPhone, $customerAddress, $finalNotes) {
+                // Kurangi stok setiap menu
+                foreach ($cart as $item) {
+                    if (!empty($item['id'])) {
+                        $menu = Menu::lockForUpdate()->find($item['id']);
+                        if (!$menu || $menu->stock < $item['quantity']) {
+                            throw new \Exception('Stok menu "' . ($item['name'] ?? 'pilihan') . '" tidak mencukupi (tersisa ' . ($menu->stock ?? 0) . ').');
+                        }
+                        $menu->decrement('stock', $item['quantity']);
+                    }
+                }
+
+                $order = Order::create([
+                    'order_number'     => $orderNumber,
+                    'user_id'          => $orderUserId,
+                    'customer_name'    => $validated['customer_name'],
+                    'customer_phone'   => $customerPhone,
+                    'customer_address' => $customerAddress,
+                    'notes'            => $finalNotes,
+                    'subtotal'         => $subtotal,
+                    'delivery_fee'     => $deliveryFee,
+                    'total_price'      => $total,
+                    'payment_method'   => $validated['payment_method'],
+                    'payment_status'   => 'paid',
+                    'order_status'     => 'diproses',
                 ]);
-            }
 
-            return $order;
-        });
+                foreach ($cart as $item) {
+                    OrderItem::create([
+                        'order_id'  => $order->id,
+                        'menu_id'   => $item['id'] ?? null,
+                        'menu_name' => $item['name'],
+                        'price'     => $item['price'],
+                        'quantity'  => $item['quantity'],
+                        'subtotal'  => $item['price'] * $item['quantity'],
+                        'notes'     => $item['notes'] ?? null,
+                    ]);
+                }
+
+                return $order;
+            });
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         session()->forget('cart');
 
-        return redirect()->route('order.receipt', $order->id)
+        return redirect()->route('kasir.struk', $order->id)
             ->with('success', 'Transaksi Kasir berhasil! Struk pembayaran pelanggan siap dicetak.');
     }
 }
