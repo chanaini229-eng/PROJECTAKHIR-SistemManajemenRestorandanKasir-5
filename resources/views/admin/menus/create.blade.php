@@ -45,7 +45,8 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Upload Gambar *</label>
-                <input type="file" name="image_file" accept="image/*" required class="w-full text-xs text-slate-600">
+                <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" required class="w-full text-xs text-slate-600">
+                <p class="text-[11px] text-slate-400 mt-1">Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</p>
             </div>
             <label class="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" name="is_popular" value="1" {{ old('is_popular') ? 'checked' : '' }} class="w-4 h-4 text-[#e8503a] rounded">

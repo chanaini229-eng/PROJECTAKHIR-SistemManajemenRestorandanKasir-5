@@ -46,37 +46,9 @@ class AdminMenuController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge([
-            'name' => trim((string) $request->name),
-            'description' => trim((string) $request->description),
-        ]);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'price' => 'required|numeric|min:1',
-            'stock' => 'required|integer|min:0',
-            'description' => 'required|string|min:3',
-            'image_file' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'is_popular' => 'nullable|boolean',
-        ], [
-            'name.required' => 'Nama menu wajib diisi.',
-            'category_id.required' => 'Kategori wajib dipilih.',
-            'price.required' => 'Harga menu wajib diisi.',
-            'price.min' => 'Harga menu minimal Rp 1.',
-            'stock.required' => 'Stok awal wajib diisi.',
-            'description.required' => 'Deskripsi menu wajib diisi.',
-            'description.min' => 'Deskripsi menu minimal 3 karakter.',
-            'image_file.required' => 'Foto menu wajib dipilih dari perangkat Anda.',
-            'image_file.image' => 'File yang dipilih harus berupa gambar.',
-        ]);
-
+        $validated = $this->validateMenuRequest($request);
         $imagePath = $this->encodeImageToDatabase($request->file('image_file'));
-
-        $baseSlug = Str::slug($validated['name']);
-        $slug = Menu::where('slug', $baseSlug)->exists()
-            ? $baseSlug . '-' . strtolower(Str::random(4))
-            : $baseSlug;
+        $slug = $this->generateUniqueSlug($validated['name']);
 
         Menu::create([
             'name' => $validated['name'],
@@ -87,6 +59,7 @@ class AdminMenuController extends Controller
             'description' => $validated['description'],
             'image' => $imagePath,
             'is_popular' => $request->boolean('is_popular'),
+            'is_available' => true,
             'reviews_count' => 1,
         ]);
 
@@ -101,29 +74,7 @@ class AdminMenuController extends Controller
 
     public function update(Request $request, Menu $menu)
     {
-        $request->merge([
-            'name' => trim((string) $request->name),
-            'description' => trim((string) $request->description),
-        ]);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'price' => 'required|numeric|min:1',
-            'stock' => 'required|integer|min:0',
-            'description' => 'required|string|min:3',
-            'image_file' => ($menu->image ? 'nullable' : 'required') . '|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'is_popular' => 'nullable|boolean',
-        ], [
-            'name.required' => 'Nama menu wajib diisi.',
-            'category_id.required' => 'Kategori wajib dipilih.',
-            'price.required' => 'Harga menu wajib diisi.',
-            'price.min' => 'Harga menu minimal Rp 1.',
-            'stock.required' => 'Sisa stok wajib diisi.',
-            'description.required' => 'Deskripsi menu wajib diisi.',
-            'description.min' => 'Deskripsi menu minimal 3 karakter.',
-            'image_file.required' => 'Foto menu wajib diupload.',
-        ]);
+        $validated = $this->validateMenuRequest($request, $menu);
 
         $imagePath = $menu->image;
         if ($request->hasFile('image_file')) {
@@ -132,10 +83,7 @@ class AdminMenuController extends Controller
 
         $slug = $menu->slug;
         if ($menu->name !== $validated['name'] || empty($slug)) {
-            $baseSlug = Str::slug($validated['name']);
-            $slug = Menu::where('slug', $baseSlug)->where('id', '!=', $menu->id)->exists()
-                ? $baseSlug . '-' . strtolower(Str::random(4))
-                : $baseSlug;
+            $slug = $this->generateUniqueSlug($validated['name'], $menu->id);
         }
 
         $menu->update([
@@ -150,6 +98,48 @@ class AdminMenuController extends Controller
         ]);
 
         return redirect()->route('admin.menus.index')->with('success', 'Menu "' . $menu->name . '" berhasil diperbarui!');
+    }
+
+    private function validateMenuRequest(Request $request, ?Menu $menu = null): array
+    {
+        $request->merge([
+            'name' => trim((string) $request->name),
+            'description' => trim((string) $request->description),
+        ]);
+
+        $imageRulePrefix = ($menu && $menu->image) ? 'nullable' : 'required';
+
+        return $request->validate([
+            'name' => 'required|string|max:255',
+            'category_id' => 'required|exists:categories,id',
+            'price' => 'required|numeric|min:1',
+            'stock' => 'required|integer|min:0',
+            'description' => 'required|string|min:3',
+            'image_file' => $imageRulePrefix . '|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'is_popular' => 'nullable|boolean',
+        ], [
+            'name.required' => 'Nama menu wajib diisi.',
+            'category_id.required' => 'Kategori wajib dipilih.',
+            'price.required' => 'Harga menu wajib diisi.',
+            'price.min' => 'Harga menu minimal Rp 1.',
+            'stock.required' => 'Stok awal wajib diisi.',
+            'description.required' => 'Deskripsi menu wajib diisi.',
+            'description.min' => 'Deskripsi menu minimal 3 karakter.',
+            'image_file.required' => 'Foto menu wajib dipilih dari perangkat Anda.',
+            'image_file.image' => 'File yang dipilih harus berupa gambar.',
+            'image_file.mimes' => 'Format gambar harus JPG, JPEG, PNG, atau WEBP.',
+            'image_file.max' => 'Ukuran gambar maksimal 2 MB.',
+        ]);
+    }
+
+    private function generateUniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug($name);
+        $exists = Menu::where('slug', $baseSlug)
+            ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
+            ->exists();
+
+        return $exists ? $baseSlug . '-' . strtolower(Str::random(4)) : $baseSlug;
     }
 
     public function toggleFavorite(Menu $menu)
@@ -197,20 +187,27 @@ class AdminMenuController extends Controller
             if ($img !== false) {
                 $w = imagesx($img);
                 $h = imagesy($img);
-                if ($w > 600) {
-                    $newW = 600;
-                    $newH = (int) round(($h / $w) * $newW);
-                    $resized = imagecreatetruecolor($newW, $newH);
-                    imagecopyresampled($resized, $img, 0, 0, 0, 0, $newW, $newH, $w, $h);
-                    ob_start();
-                    imagejpeg($resized, null, 78);
-                    $raw = ob_get_clean();
-                    imagedestroy($resized);
+                $targetW = $w > 600 ? 600 : $w;
+                $targetH = $w > 600 ? (int) round(($h / $w) * 600) : $h;
+
+                // Always re-encode onto a white canvas so PNG transparency doesn't turn black and output stays compact JPEG
+                $canvas = imagecreatetruecolor($targetW, $targetH);
+                $white = imagecolorallocate($canvas, 255, 255, 255);
+                imagefill($canvas, 0, 0, $white);
+                imagecopyresampled($canvas, $img, 0, 0, 0, 0, $targetW, $targetH, $w, $h);
+
+                ob_start();
+                imagejpeg($canvas, null, 78);
+                $encoded = ob_get_clean();
+                unset($canvas, $img);
+
+                if ($encoded !== false && $encoded !== '') {
+                    return 'data:image/jpeg;base64,' . base64_encode($encoded);
                 }
-                imagedestroy($img);
-                return 'data:image/jpeg;base64,' . base64_encode($raw);
             }
         }
-        return 'data:' . $file->getMimeType() . ';base64,' . base64_encode($raw);
+
+        $mime = $file->getMimeType() ?: 'image/jpeg';
+        return 'data:' . $mime . ';base64,' . base64_encode($raw);
     }
 }

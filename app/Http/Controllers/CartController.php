@@ -30,6 +30,18 @@ class CartController extends Controller
         }
 
         $cart = session()->get('cart', []);
+        if (!empty($cart)) {
+            $missingImageIds = array_keys(array_filter($cart, fn ($item) => empty($item['image'])));
+            if (!empty($missingImageIds)) {
+                $menuImages = Menu::whereIn('id', $missingImageIds)->get()->pluck('image', 'id');
+                foreach ($missingImageIds as $id) {
+                    if (isset($menuImages[$id])) {
+                        $cart[$id]['image'] = $menuImages[$id];
+                    }
+                }
+            }
+        }
+
         $subtotal = 0;
         foreach ($cart as $item) {
             $subtotal += $item['price'] * $item['quantity'];
@@ -68,12 +80,15 @@ class CartController extends Controller
                 $cart[$menu->id]['notes'] = $notes;
             }
         } else {
+            // Avoid storing large base64 data URIs inside cookie-backed sessions
+            $cartImage = str_starts_with((string) $menu->image, 'data:') ? null : $menu->image;
+
             $cart[$menu->id] = [
                 'id'       => $menu->id,
                 'name'     => $menu->name,
                 'price'    => (float) $menu->price,
                 'quantity' => $quantity,
-                'image'    => $menu->image,
+                'image'    => $cartImage,
                 'category' => $menu->category ? $menu->category->name : 'Umum',
                 'notes'    => $notes,
             ];
