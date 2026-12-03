@@ -11,28 +11,23 @@
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Verifikasi pembayaran tunai/QRIS dan konfirmasi status pesanan pelanggan.</p>
         </div>
 
-        <form action="{{ route('kasir.pesanan.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
+        <form action="{{ route('kasir.pesanan.index') }}" method="GET" class="flex flex-wrap items-center gap-2.5">
             <input 
                 type="text" 
                 name="cari" 
                 value="{{ request('cari') }}" 
                 placeholder="Cari No. Invoice / Pelanggan..." 
-                class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]"
+                class="h-10 w-56 sm:w-64 px-4 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#e8503a] shadow-2xs"
             >
-            <select name="status" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#e8503a]">
+            <select name="status" class="h-10 px-4 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#e8503a] shadow-2xs">
                 <option value="">Semua Status</option>
                 <option value="diproses" {{ request('status') === 'diproses' ? 'selected' : '' }}>Diproses</option>
                 <option value="selesai" {{ request('status') === 'selesai' ? 'selected' : '' }}>Selesai</option>
                 <option value="dibatalkan" {{ request('status') === 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
             </select>
-            <button type="submit" class="btn-brand px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+            <button type="submit" class="btn-brand h-10 px-5 rounded-xl text-xs font-bold inline-flex items-center justify-center shadow-sm cursor-pointer transition">
                 Filter
             </button>
-            @if(request()->hasAny(['cari', 'status']))
-                <a href="{{ route('kasir.pesanan.index') }}" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">
-                    Reset
-                </a>
-            @endif
         </form>
     </div>
 
