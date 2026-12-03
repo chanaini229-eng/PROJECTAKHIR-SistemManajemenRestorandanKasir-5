@@ -18,7 +18,7 @@
         </div>
     </div>
 
-    <!-- Header Section + Live Search + Filter Status Bayar + Tombol Cetak -->
+    <!-- Header Section + Live Search + Tombol Cetak -->
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Laporan Transaksi Pelanggan</h1>
@@ -48,15 +48,6 @@
                 </button>
             </form>
 
-            <form action="{{ route('admin.reports.index') }}" method="GET" class="flex flex-wrap items-center gap-2.5">
-                <select name="payment_status" onchange="this.form.submit()" class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#e8503a] shadow-2xs">
-                    <option value="semua">Semua Status Bayar</option>
-                    <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Lunas (Paid)</option>
-                    <option value="pending" {{ request('payment_status') === 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="failed" {{ request('payment_status') === 'failed' ? 'selected' : '' }}>Gagal (Failed)</option>
-                </select>
-            </form>
-
             <button 
                 type="button" 
                 onclick="window.print()" 
@@ -69,18 +60,14 @@
     </div>
 
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
         <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
             <p class="text-xs text-slate-400 font-semibold">Total Pendapatan (Lunas)</p>
             <p class="text-2xl font-extrabold text-[#e8503a] mt-1">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</p>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-            <p class="text-xs text-slate-400 font-semibold">Jumlah Transaksi</p>
+            <p class="text-xs text-slate-400 font-semibold">Jumlah Transaksi (Lunas)</p>
             <p class="text-2xl font-extrabold text-slate-800 mt-1">{{ $totalOrders }} Pesanan</p>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-            <p class="text-xs text-slate-400 font-semibold">Belum Lunas (Pending)</p>
-            <p class="text-2xl font-extrabold text-amber-600 mt-1">{{ $pendingOrders }} Pesanan</p>
         </div>
     </div>
 
