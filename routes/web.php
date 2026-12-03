@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Admin\AdminCategoryController;
 use App\Http\Controllers\Admin\AdminMenuController;
-use App\Http\Controllers\Admin\AdminPosController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\AuthController;
@@ -11,6 +10,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Kasir\KasirDashboardController;
 use App\Http\Controllers\Kasir\KasirMenuController;
 use App\Http\Controllers\Kasir\KasirOrderController;
+use App\Http\Controllers\Kasir\KasirPosController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
 use Illuminate\Support\Facades\Route;
@@ -24,7 +24,7 @@ Route::get('/storage/{path}', function (string $path) {
     return response()->file($filePath);
 })->where('path', '.*');
 
-// Beranda (Poin 2: Admin langsung diarahkan ke Kelola Menu, Kasir langsung ke Dashboard Kasir)
+
 Route::get('/', function (\Illuminate\Http\Request $request) {
     if (auth()->check()) {
         if (auth()->user()->role === 'admin') {
@@ -41,7 +41,6 @@ Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
 Route::get('/tentang-kami', [HomeController::class, 'about'])->name('about');
 Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
 
-// Keranjang Pesanan (Poin 1: Admin diblokir memesan)
 Route::prefix('keranjang')->name('cart.')->group(function () {
     Route::get('/', [CartController::class, 'index'])->name('index');
     Route::post('/tambah', [CartController::class, 'add'])->name('add');
@@ -79,18 +78,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/struk/{order}', [OrderController::class, 'receipt'])->name('order.receipt');
     
-    // Fallback agar link lama ke order.history tidak menyebabkan RouteNotFoundException
     Route::get('/riwayat-transaksi', [OrderController::class, 'history'])->name('order.history');});
 
-/*
-|--------------------------------------------------------------------------
-| RasaKita Routes - Khusus Role Kasir (Poin 3: Admin tidak dapat menjadi kasir)
-|--------------------------------------------------------------------------
-*/
 Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->name('kasir.')->group(function () {
     Route::get('/dashboard', [KasirDashboardController::class, 'index'])->name('dashboard');
-    Route::get('/pos', [AdminPosController::class, 'index'])->name('pos.index');
-    Route::post('/pos/pesan', [AdminPosController::class, 'store'])->name('pos.store');
+    Route::get('/pos', [KasirPosController::class, 'index'])->name('pos.index');
+    Route::post('/pos/pesan', [KasirPosController::class, 'store'])->name('pos.store');
     Route::get('/pesanan', [KasirOrderController::class, 'konfirmasiIndex'])->name('pesanan.index');
     Route::patch('/pesanan/{order}/status', [KasirOrderController::class, 'updateStatus'])->name('pesanan.status');
     Route::get('/laporan', [KasirOrderController::class, 'laporan'])->name('laporan.index');

@@ -99,27 +99,29 @@ class KasirOrderController extends Controller
     }
 
     public function laporan(Request $request)
-    {
-        $orders = Order::with(['user', 'items'])
-            ->when($request->filled('cari'), function ($q) use ($request) {
-                $keyword = '%' . strtolower(trim($request->cari)) . '%';
-                $q->where(function ($sub) use ($keyword) {
-                    $sub->whereRaw('LOWER(order_number) LIKE ?', [$keyword])
-                        ->orWhereRaw('LOWER(customer_name) LIKE ?', [$keyword]);
-                });
-            })
-            ->when($request->filled('tanggal'), fn ($q) => $q->whereDate('created_at', $request->tanggal))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+        {
+            $orders = Order::with(['user', 'items'])
+                ->whereIn('order_status', ['selesai', 'dibatalkan'])
+                ->when($request->filled('status') && $request->status !== 'semua', function ($q) use ($request) {
+                    $q->where('order_status', $request->status);
+                })
+                ->when($request->filled('cari'), function ($q) use ($request) {
+                    $keyword = '%' . strtolower(trim($request->cari)) . '%';
+                    $q->where(function ($sub) use ($keyword) {
+                        $sub->whereRaw('LOWER(order_number) LIKE ?', [$keyword])
+                            ->orWhereRaw('LOWER(customer_name) LIKE ?', [$keyword]);
+                    });
+                })
+                ->when($request->filled('tanggal'), fn ($q) => $q->whereDate('created_at', $request->tanggal))
+                ->latest()
+                ->paginate(15)
+                ->withQueryString();
 
-        $totalOmzet = Order::where('payment_status', 'paid')
-            ->where('order_status', '!=', 'dibatalkan')
-            ->sum('total_price');
+            $totalOmzet = Order::where('order_status', 'selesai')->sum('total_price');
 
-        return view('kasir.laporan.index', compact('orders', 'totalOmzet'));
-    }
-
+            return view('kasir.laporan.index', compact('orders', 'totalOmzet'));
+        }
+    
     public function struk(Order $order)
     {
         $order->load(['items', 'user']);

@@ -1,14 +1,30 @@
 @extends('layouts.app')
-@section('title', (auth()->user()->role === 'kasir' ? 'Mode Kasir' : 'Mode Kasir Admin') . ' - RasaKita')
+@section('title', 'Mode Kasir - RasaKita')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <div class="mb-6">
         <h1 class="text-2xl font-extrabold text-slate-900">
-            Kasir & Pemesanan Langsung ({{ auth()->user()->role === 'kasir' ? 'Kasir' : 'Admin' }})
+            Kasir & Pemesanan Langsung
         </h1>
-        <p class="text-xs text-slate-500 mt-1">Pilih menu untuk pelanggan, hitung kembalian tunai, dan cetak struk pembayaran.</p>
+        <p class="text-xs text-slate-500 mt-1">Pilih menu untuk pelanggan, masukkan nomor meja, hitung kembalian tunai, dan cetak struk pembayaran.</p>
     </div>
+
+    @if(session('error'))
+        <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm">
+            <ul class="list-disc list-inside space-y-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <!-- Daftar Menu -->
@@ -40,7 +56,6 @@
                     @php
                         $inCartQty = $cart[$menu->id]['quantity'] ?? 0;
                         $currentStock = (int) ($menu->stock ?? 0);
-                        $isOutOfStock = $currentStock <= 0 || $inCartQty >= $currentStock;
                         $posMenuSearchIndex = mb_strtolower($menu->name);
                     @endphp
                     <div 
@@ -142,24 +157,42 @@
                     <p class="text-xs text-slate-400 py-4 text-center">Belum ada item dipilih.</p>
                 @endforelse
 
-                <form action="{{ auth()->user()->role === 'kasir' ? route('kasir.pos.store') : route('admin.pos.store') }}" method="POST" id="pos-checkout-form" onsubmit="return handlePosSubmit(event, {{ $subtotal }})" class="space-y-3 pt-2">
+                <form action="{{ route('kasir.pos.store') }}" method="POST" id="pos-checkout-form" onsubmit="return handlePosSubmit(event, {{ $subtotal }})" class="space-y-3 pt-2">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Akun Pelanggan (Opsional)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Akun Pelanggan</label>
                         <select name="target_user_id" id="pos_user" onchange="fillCustomer(this)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-                            <option value="" data-name="Pelanggan Umum (Walk-In)">-- Pelanggan Umum (Walk-In) --</option>
+                            <option value="" data-name="Pelanggan Umum (Walk-In)">Pelanggan Umum (Walk-In)</option>
                             @foreach($customers as $c)
-                                <option value="{{ $c->id }}" data-name="{{ $c->name }}" data-phone="{{ $c->phone }}" data-address="{{ $c->address }}">
+                                <option value="{{ $c->id }}" data-name="{{ $c->name }}" data-phone="{{ $c->phone }}">
                                     {{ $c->name }} ({{ $c->email }})
                                 </option>
                             @endforeach
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelanggan *</label>
-                        <input type="text" name="customer_name" id="pos_name" value="Pelanggan Umum (Walk-In)" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
-                    </div>
                     <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pelanggan *</label>
+                            <input type="text" name="customer_name" id="pos_name" value="{{ old('customer_name', 'Pelanggan Umum (Walk-In)') }}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">No. Meja</label>
+                            <input 
+                                type="number" 
+                                name="customer_address" 
+                                id="pos_table"
+                                min="1" 
+                                step="1"
+                                inputmode="numeric"
+                                value="{{ old('customer_address') }}"
+                                placeholder="Kosong = Take Away"
+                                onkeydown="if(['-', '+', 'e', 'E', '.', ','].includes(event.key)) event.preventDefault();"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, ''); if (this.value !== '' && parseInt(this.value) < 1) this.value = '';"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                            >
+                        </div>
+                    </div>
+                        <div class="grid grid-cols-2 gap-2">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Bayar</label>
                             <select name="payment_method" id="payment_method" onchange="validatePosPayment({{ $subtotal }})" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
@@ -260,7 +293,6 @@
         const errorEl = document.getElementById('pos_error_msg');
         const submitBtn = document.getElementById('btn_submit_pos');
 
-        // Kunci kolom uang diterima jika metode bukan tunai
         if (method !== 'tunai') {
             cashInput.value = '';
             cashInput.disabled = true;
