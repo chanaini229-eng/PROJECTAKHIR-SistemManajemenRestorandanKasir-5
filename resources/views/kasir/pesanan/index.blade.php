@@ -117,19 +117,12 @@
                                         @csrf
                                         @method('PATCH')
 
-                                        <select name="payment_status" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#e8503a]">
-                                            <option value="paid" {{ $order->payment_status !== 'failed' ? 'selected' : '' }}>Lunas</option>
-                                            <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Gagal</option>
-                                        </select>
+                                        <button type="submit" name="payment_status" value="paid" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap transition">
+                                            Lunas
+                                        </button>
 
-                                        <select name="order_status" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#e8503a]">
-                                            <option value="diproses" {{ $order->order_status === 'diproses' ? 'selected' : '' }}>Diproses</option>
-                                            <option value="selesai" {{ $order->order_status === 'selesai' ? 'selected' : '' }}>Selesai</option>
-                                            <option value="dibatalkan" {{ $order->order_status === 'dibatalkan' ? 'selected' : '' }}>Dibatalkan</option>
-                                        </select>
-
-                                        <button type="submit" class="btn-brand px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap">
-                                            Konfirmasi
+                                        <button type="submit" name="payment_status" value="failed" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap transition">
+                                            Gagal
                                         </button>
                                     </form>
                                 @endif
@@ -162,32 +155,3 @@
 
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    document.addEventListener('change', function (e) {
-        const form = e.target.closest('form');
-        if (!form) return;
-
-        const paymentSelect = form.querySelector('select[name="payment_status"]');
-        const orderSelect = form.querySelector('select[name="order_status"]');
-        if (!paymentSelect || !orderSelect) return;
-
-        if (e.target === paymentSelect) {
-            if (paymentSelect.value === 'failed') {
-                orderSelect.value = 'dibatalkan';
-            } else if (paymentSelect.value === 'paid' && orderSelect.value === 'dibatalkan') {
-                orderSelect.value = 'diproses';
-            }
-        }
-
-        if (e.target === orderSelect) {
-            if (orderSelect.value === 'dibatalkan') {
-                paymentSelect.value = 'failed';
-            } else if (orderSelect.value === 'diproses' || orderSelect.value === 'selesai') {
-                paymentSelect.value = 'paid';
-            }
-        }
-    });
-</script>
-@endpush

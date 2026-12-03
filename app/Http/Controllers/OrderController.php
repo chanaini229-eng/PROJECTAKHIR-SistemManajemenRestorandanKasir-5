@@ -90,7 +90,7 @@ class OrderController extends Controller
                     'delivery_fee'     => $deliveryFee,
                     'total_price'      => $total,
                     'payment_method'   => $validated['payment_method'],
-                    'payment_status'   => 'paid',
+                    'payment_status'   => 'pending',
                     'order_status'     => 'diproses',
                 ]);
 

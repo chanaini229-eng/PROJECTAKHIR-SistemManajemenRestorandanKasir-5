@@ -36,7 +36,7 @@ class KasirOrderController extends Controller
         }
 
         $validated = $request->validate([
-            'order_status'   => 'required|in:diproses,selesai,dibatalkan',
+            'order_status'   => 'nullable|in:diproses,selesai,dibatalkan',
             'payment_status' => 'required|in:paid,failed',
             'uang_bayar'     => 'nullable|numeric',
         ]);
@@ -50,16 +50,16 @@ class KasirOrderController extends Controller
         }
 
         $oldStatus = $order->order_status;
-        $newStatus = $validated['order_status'];
         $newPayment = $validated['payment_status'];
 
         // Aturan sinkronisasi yang konsisten:
         // 1. Jika pembayaran Gagal ATAU status pesanan Dibatalkan -> keduanya wajib Gagal & Dibatalkan
-        if ($newPayment === 'failed' || $newStatus === 'dibatalkan') {
+        if ($newPayment === 'failed' || ($validated['order_status'] ?? null) === 'dibatalkan') {
             $newStatus = 'dibatalkan';
             $newPayment = 'failed';
         } else {
-            // 2. Jika Diproses atau Selesai -> pembayaran otomatis Lunas (paid), status pesanan tetap sesuai pilihan
+            // 2. Jika dikonfirmasi Lunas -> pembayaran Lunas (paid) dan pesanan Selesai
+            $newStatus = $validated['order_status'] ?? 'selesai';
             $newPayment = 'paid';
         }
 
