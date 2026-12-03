@@ -11,7 +11,7 @@
             Cerita RasaKita
         </div>
         <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Menghadirkan Cita Rasa Terbaik Langsung ke Rumah Anda
+            Menghadirkan Cita Rasa Terbaik Langsung Ke Hati     
         </h1>
         <p class="text-sm text-slate-600 mt-4 leading-relaxed">
             RasaKita lahir dari kecintaan kami terhadap kekayaan kuliner nusantara. Kami berkomitmen menyajikan hidangan lezat dengan standar higienis tinggi dan bahan baku terbaik.
