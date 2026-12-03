@@ -20,13 +20,7 @@
 
     <!-- Story Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-16">
-        <div class="rounded-3xl overflow-hidden shadow-xl border border-slate-100">
-            <img 
-                src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80" 
-                alt="Dapur RasaKita" 
-                class="w-full h-80 sm:h-96 object-cover"
-            >
-        </div>
+        @include('partials.brand-logo-card', ['frameClass' => 'rounded-3xl shadow-xl h-80 sm:h-96'])
         <div class="space-y-6">
             <h2 class="text-2xl font-extrabold text-slate-900">
                 Komitmen Kami untuk Kepuasan Pelanggan
