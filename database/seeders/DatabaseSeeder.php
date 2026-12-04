@@ -253,18 +253,6 @@ class DatabaseSeeder extends Seeder
                 'is_available' => true,
             ],
             [
-                'category_id' => $catModels['minuman']->id,
-                'name' => 'Matcha Latte',
-                'slug' => 'matcha-latte',
-                'description' => 'Bubuk teh hijau Jepang autentik yang dikocok lembut bersama susu segar dingin, menghadirkan rasa manis pahit yang seimbang.',
-                'price' => 12000,
-                'image' => 'https://tse1.mm.bing.net/th/id/OIP.yU9c2PpcgBovNhBKrojEqwHaE8?r=0&rs=1&pid=ImgDetMain&o=7&rm=3',
-                'rating' => 4.8,
-                'reviews_count' => 1,
-                'is_popular' => false,
-                'is_available' => true,
-            ],
-            [
                 'category_id' => $catModels['cemilan']->id,
                 'name' => 'Tahu Cabe Garam',
                 'slug' => 'tahu-cabe-garam',
