@@ -64,9 +64,9 @@
                 <nav class="hidden md:flex items-center space-x-5 whitespace-nowrap">
                     @if(auth()->check() && auth()->user()->role === 'kasir')
                         <a href="{{ route('kasir.dashboard') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.dashboard') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Dashboard</a>
-                        <a href="{{ route('kasir.pos.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.pos.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Kasir</a>
+                        <a href="{{ route('kasir.pos.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.pos.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">POS Kasir</a>
                         <a href="{{ route('kasir.pesanan.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.pesanan.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Konfirmasi Pesanan</a>
-                        <a href="{{ route('kasir.laporan.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.laporan.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Laporan</a>
+                        <a href="{{ route('kasir.laporan.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('kasir.laporan.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Laporan Penjualan</a>
                     @elseif(auth()->check() && auth()->user()->role === 'admin')
                         <a href="{{ route('admin.menus.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('admin.menus.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Kelola Menu</a>
                         <a href="{{ route('admin.reports.index') }}" class="text-sm font-semibold transition-colors {{ request()->routeIs('admin.reports.*') ? 'text-[#e8503a] border-b-2 border-[#e8503a] pb-1' : 'text-slate-600 hover:text-[#e8503a]' }}">Laporan Pelanggan</a>
@@ -128,10 +128,10 @@
                                 </div>
 
                                 @if(auth()->user()->role === 'kasir')
-                                    <a href="{{ route('kasir.dashboard') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-gauge-high text-slate-400"></i> Dashboard Kasir</a>
+                                    <a href="{{ route('kasir.dashboard') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-gauge-high text-slate-400"></i> Dashboard</a>
                                     <a href="{{ route('kasir.pos.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-cash-register text-slate-400"></i> POS Kasir</a>
                                     <a href="{{ route('kasir.pesanan.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-clipboard-check text-slate-400"></i> Konfirmasi Pesanan</a>
-                                    <a href="{{ route('kasir.laporan.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-file-invoice-dollar text-slate-400"></i> Laporan</a>
+                                    <a href="{{ route('kasir.laporan.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-file-invoice-dollar text-slate-400"></i> Laporan Penjualan</a>
                                 @elseif(auth()->user()->role === 'admin')
                                     <a href="{{ route('admin.menus.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-utensils text-slate-400"></i> Kelola Menu & Kategori</a>
                                     <a href="{{ route('admin.reports.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-[#e8503a] transition"><i class="fa-solid fa-chart-line text-slate-400"></i> Laporan Pelanggan</a>

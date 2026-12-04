@@ -16,7 +16,8 @@
                 <i class="fa-solid fa-cash-register"></i> POS Kasir
             </a>
             <a href="{{ route('kasir.pesanan.index') }}" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-2">
-                <i class="fa-solid fa-clipboard-check"></i> Konfirmasi Pesanan ({{ $pesananPerluKonfirmasi }})
+                <i class="fa-solid fa-clipboard-check"></i> Konfirmasi Pesanan
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold">{{ $pesananPerluKonfirmasi }}</span>
             </a>
             <a href="{{ route('kasir.laporan.index') }}" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-2">
                 <i class="fa-solid fa-file-invoice-dollar"></i> Laporan Penjualan
