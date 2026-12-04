@@ -6,9 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 
 class AdminUserController extends Controller
 {
@@ -29,16 +27,6 @@ class AdminUserController extends Controller
 
         $users = $query->paginate(12)->withQueryString();
 
-        $activeSessions = collect();
-        if (Schema::hasTable('sessions')) {
-            $activeSessions = DB::table('sessions')
-                ->whereNotNull('user_id')
-                ->select('user_id', DB::raw('MAX(last_activity) as last_activity'), DB::raw('MAX(ip_address) as ip_address'))
-                ->groupBy('user_id')
-                ->get()
-                ->keyBy('user_id');
-        }
-
         $stats = [
             'total' => User::count(),
             'admin' => User::where('role', 'admin')->count(),
@@ -46,7 +34,7 @@ class AdminUserController extends Controller
             'pelanggan' => User::where('role', 'pelanggan')->count(),
         ];
 
-        return view('admin.users.index', compact('users', 'activeSessions', 'stats'));
+        return view('admin.users.index', compact('users', 'stats'));
     }
 
     public function store(Request $request)

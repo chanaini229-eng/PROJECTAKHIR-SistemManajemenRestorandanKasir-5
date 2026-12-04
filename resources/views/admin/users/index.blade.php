@@ -8,7 +8,7 @@
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Kelola Pengguna & Role</h1>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Tambah akun pengguna baru, pantau aktivitas login, dan atur hak akses (Role) setiap akun.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Tambah akun pengguna baru dan atur hak akses (Role) setiap akun.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -63,14 +63,13 @@
         </div>
     </div>
 
-    <!-- Tabel Pengguna & Aktivitas Login -->
+    <!-- Tabel Pengguna & Role -->
     <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-x-auto">
         <table class="w-full text-left border-collapse">
             <thead>
                 <tr class="border-b border-slate-100 text-[11px] uppercase text-slate-400 bg-slate-50">
                     <th class="py-3.5 px-5">Pengguna</th>
                     <th class="py-3.5 px-5">Kontak</th>
-                    <th class="py-3.5 px-5">Status / Aktivitas Login</th>
                     <th class="py-3.5 px-5">Role Saat Ini</th>
                     <th class="py-3.5 px-5 text-right">Ubah Role</th>
                 </tr>
@@ -78,8 +77,6 @@
             <tbody class="divide-y divide-slate-100 text-xs">
                 @forelse($users as $u)
                     @php
-                        $sessionInfo = $activeSessions->get($u->id);
-                        $isOnline = $sessionInfo && (\Carbon\Carbon::createFromTimestamp($sessionInfo->last_activity)->diffInMinutes(now()) <= 15);
                         $userSearchIndex = strtolower($u->name . ' ' . $u->email . ' ' . ($u->phone ?? '') . ' ' . $u->role);
                     @endphp
                     <tr data-user-search="{{ $userSearchIndex }}" class="user-row hover:bg-slate-50/70">
@@ -102,22 +99,6 @@
                         <td class="py-4 px-5 text-slate-600">
                             <div>{{ $u->phone ?: '-' }}</div>
                             <div class="text-[10px] text-slate-400">Terdaftar: {{ $u->created_at ? $u->created_at->format('d M Y') : '-' }}</div>
-                        </td>
-                        <td class="py-4 px-5">
-                            @if($sessionInfo)
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full {{ $isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400' }}"></span>
-                                    <span class="font-semibold {{ $isOnline ? 'text-emerald-700' : 'text-slate-600' }}">
-                                        {{ $isOnline ? 'Sedang Login (Online)' : 'Terakhir Aktif' }}
-                                    </span>
-                                </div>
-                                <p class="text-[10px] text-slate-400 mt-0.5">
-                                    {{ \Carbon\Carbon::createFromTimestamp($sessionInfo->last_activity)->diffForHumans() }}
-                                    @if($sessionInfo->ip_address) • IP: {{ $sessionInfo->ip_address }} @endif
-                                </p>
-                            @else
-                                <span class="text-slate-400 italic">Belum ada sesi aktif</span>
-                            @endif
                         </td>
                         <td class="py-4 px-5">
                             @if($u->role === 'admin')
@@ -150,13 +131,13 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="py-10 text-center text-slate-400">Tidak ada pengguna yang sesuai.</td>
+                        <td colspan="4" class="py-10 text-center text-slate-400">Tidak ada pengguna yang sesuai.</td>
                     </tr>
                 @endforelse
 
                 <!-- State Kosong saat Hasil Live Search Tidak Ditemukan -->
                 <tr id="emptyUserSearch" class="hidden">
-                    <td colspan="5" class="py-10 text-center text-slate-400">Tidak ada pengguna yang ditemukan.</td>
+                    <td colspan="4" class="py-10 text-center text-slate-400">Tidak ada pengguna yang ditemukan.</td>
                 </tr>
             </tbody>
         </table>
