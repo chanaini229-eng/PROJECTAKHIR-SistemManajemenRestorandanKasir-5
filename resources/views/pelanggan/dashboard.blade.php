@@ -266,7 +266,7 @@
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                    Hasil Pencarian: 
+                    <span id="searchHeadingPrefix">{{ $trimmedSearch !== '' ? 'Hasil Pencarian:' : 'Menu Kategori:' }}</span>
                     <span id="searchHeadingTerm" class="text-[#e8503a]">
                         {{ $trimmedSearch !== '' ? '"' . $search . '"' : (ucfirst($activeCat)) }}
                     </span>
@@ -458,6 +458,7 @@
         const popularSection = document.getElementById('popularMenusSection');
         const resultsSection = document.getElementById('searchResultsSection');
         const grid = document.getElementById('searchResultsGrid');
+        const headingPrefix = document.getElementById('searchHeadingPrefix');
         const headingTerm = document.getElementById('searchHeadingTerm');
         const countText = document.getElementById('searchResultCountText');
         const emptyState = document.getElementById('emptyDashboardSearch');
@@ -508,6 +509,9 @@
             }
         }
 
+        if (headingPrefix) {
+            headingPrefix.textContent = rawValue.trim() !== '' ? 'Hasil Pencarian:' : 'Menu Kategori:';
+        }
         if (headingTerm) {
             if (rawValue.trim() !== '') {
                 headingTerm.textContent = '"' + rawValue.trim() + '"';
