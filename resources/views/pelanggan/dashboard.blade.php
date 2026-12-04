@@ -2,6 +2,41 @@
 
 @section('title', 'RasaKita - Pesan Makanan Favoritmu dengan Mudah')
 
+@push('styles')
+<style>
+    .hero-logo-3d-scene {
+        perspective: 1200px;
+    }
+    .hero-logo-3d-card {
+        position: relative;
+        width: 100%;
+        transform-style: preserve-3d;
+        animation: rasakitaSpin3D 9s linear infinite;
+        will-change: transform;
+    }
+    .hero-logo-3d-face {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        transform-style: preserve-3d;
+    }
+    .hero-logo-3d-back {
+        transform: rotateY(180deg);
+    }
+    .hero-logo-3d-depth {
+        transform: translateZ(36px);
+    }
+    @keyframes rasakitaSpin3D {
+        0%   { transform: rotateX(7deg) rotateY(0deg) translateY(0px); }
+        25%  { transform: rotateX(2deg) rotateY(90deg) translateY(-6px); }
+        50%  { transform: rotateX(-6deg) rotateY(180deg) translateY(0px); }
+        75%  { transform: rotateX(2deg) rotateY(270deg) translateY(-6px); }
+        100% { transform: rotateX(7deg) rotateY(360deg) translateY(0px); }
+    }
+</style>
+@endpush
+
 @section('content')
 
     <!-- HERO SECTION -->
@@ -54,24 +89,45 @@
                     </form>
                 </div>
 
-                <!-- Right Hero Brand Logo Card -->
+                <!-- Right Hero Brand Logo Card (3D Rotating) -->
                 <div class="lg:col-span-5 relative flex justify-center lg:justify-end">
-                    <div class="relative w-full max-w-md">
-                        <div class="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white/10 bg-gradient-to-br from-[#35201b] via-[#261613] to-[#1a0f0c] w-full h-72 sm:h-80 flex flex-col items-center justify-center p-8 text-center group select-none">
-                            <div class="absolute w-52 h-52 rounded-full bg-[#e8503a]/20 blur-3xl pointer-events-none"></div>
-                            <div class="absolute inset-3 rounded-2xl border border-white/10 pointer-events-none"></div>
+                    <div class="relative w-full max-w-md hero-logo-3d-scene">
+                        <div class="hero-logo-3d-card h-72 sm:h-80 select-none">
+                            <!-- Sisi Depan -->
+                            <div class="hero-logo-3d-face rounded-3xl overflow-hidden shadow-2xl border-4 border-white/15 bg-gradient-to-br from-[#35201b] via-[#261613] to-[#1a0f0c] flex flex-col items-center justify-center p-8 text-center">
+                                <div class="absolute w-52 h-52 rounded-full bg-[#e8503a]/25 blur-3xl pointer-events-none"></div>
+                                <div class="absolute inset-3 rounded-2xl border border-white/10 pointer-events-none"></div>
 
-                            <!-- Wordmark Logo -->
-                            <div class="relative z-10 flex flex-col items-center transform group-hover:scale-105 transition-transform duration-500">
-                                <div class="text-5xl sm:text-6xl font-extrabold tracking-tight leading-none">
-                                    <span class="text-white">Rasa</span><span class="text-[#e8503a]">Kita</span>
+                                <div class="relative z-10 flex flex-col items-center hero-logo-3d-depth">
+                                    <div class="text-5xl sm:text-6xl font-extrabold tracking-tight leading-none drop-shadow-lg">
+                                        <span class="text-white">Rasa</span><span class="text-[#e8503a]">Kita</span>
+                                    </div>
+
+                                    <div class="w-16 h-1 bg-[#e8503a] rounded-full my-4 shadow-md"></div>
+
+                                    <p class="text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-orange-100/80">
+                                        Pusat Makanan &bull; Nikmati Rasanya
+                                    </p>
                                 </div>
+                            </div>
 
-                                <div class="w-16 h-1 bg-[#e8503a] rounded-full my-4"></div>
+                            <!-- Sisi Belakang -->
+                            <div class="hero-logo-3d-face hero-logo-3d-back rounded-3xl overflow-hidden shadow-2xl border-4 border-white/15 bg-gradient-to-br from-[#2b1915] via-[#1f120f] to-[#160c0a] flex flex-col items-center justify-center p-8 text-center">
+                                <div class="absolute w-52 h-52 rounded-full bg-[#e8503a]/25 blur-3xl pointer-events-none"></div>
+                                <div class="absolute inset-3 rounded-2xl border border-white/10 pointer-events-none"></div>
 
-                                <p class="text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-orange-100/80">
-                                    Pusat Makanan &bull; Nikmati Rasanya
-                                </p>
+                                <div class="relative z-10 flex flex-col items-center hero-logo-3d-depth">
+                                    <div class="w-16 h-16 rounded-2xl bg-[#e8503a]/15 border border-[#e8503a]/40 flex items-center justify-center mb-3 shadow-lg">
+                                        <i class="fa-solid fa-kitchen-set text-3xl text-[#e8503a]"></i>
+                                    </div>
+                                    <div class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none">
+                                        <span class="text-white">Rasa</span><span class="text-[#e8503a]">Kita</span>
+                                    </div>
+                                    <div class="w-12 h-1 bg-[#e8503a] rounded-full my-3"></div>
+                                    <p class="text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-orange-100/80">
+                                        Resep Terbaik Dari Hati
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>
